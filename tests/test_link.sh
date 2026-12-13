@@ -140,6 +140,22 @@ case_missing_source_fails() {
   teardown
 }
 
+case_rejects_relative_xdg() {
+  setup
+  export XDG_CONFIG_HOME="relative"
+  if run >/dev/null 2>&1; then fail "relative XDG should fail"; else pass; fi
+  check "nothing created for relative XDG" '[[ ! -e $repo/relative ]]'
+  teardown
+}
+
+case_rejects_source_overlap() {
+  setup
+  export XDG_CONFIG_HOME="$repo/config"
+  if run >/dev/null 2>&1; then fail "source as destination should fail"; else pass; fi
+  check "source untouched" '[[ -f $repo/config/nvim/init.lua && ! -L $repo/config/nvim ]]'
+  teardown
+}
+
 case_fresh_link
 case_idempotent
 case_backs_up_a_real_file
@@ -151,6 +167,8 @@ case_dry_run_changes_nothing
 case_honours_xdg_config_home
 case_spaces_in_paths
 case_missing_source_fails
+case_rejects_relative_xdg
+case_rejects_source_overlap
 
 printf '%d checks, %d failure(s)\n' "$checks" "$failures"
 ((failures == 0))

@@ -90,8 +90,10 @@ cd ~/nvim.fn
 That links `config/nvim` to `$XDG_CONFIG_HOME/nvim`, or `~/.config/nvim` when
 XDG is unset. An existing file or directory there is moved to
 `<path>.pre-link.<UTC timestamp>`. `--undo` removes only the link this script
-owns and does not restore the backup. Only tracked config is linked; plugins
-install into `stdpath("data")` and never into the checkout.
+owns and does not restore the backup. The installer refuses a foreign symlink, including a broken one, instead of
+overwriting it. It links the whole `config/nvim` directory, including untracked
+files; plugins install into `stdpath("data")` and never into the checkout. Run
+it when nothing else is changing `$XDG_CONFIG_HOME/nvim`.
 
 What the profile uses without plugins:
 

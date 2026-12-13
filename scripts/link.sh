@@ -51,6 +51,24 @@ done
   exit 1
 }
 
+if [[ -n ${XDG_CONFIG_HOME:-} && $XDG_CONFIG_HOME != /* ]]; then
+  printf 'XDG_CONFIG_HOME must be absolute: %s\n' "$XDG_CONFIG_HOME" >&2
+  exit 1
+fi
+
+# Refuse a destination that is the checkout, contains it, or sits inside it.
+src_real="$(cd -P -- "$src" && pwd -P)"
+if [[ -d $config_home ]]; then
+  config_real="$(cd -P -- "$config_home" && pwd -P)"
+else
+  config_real="$config_home"
+fi
+dst_real="$config_real/$(basename -- "$dst")"
+if [[ $dst_real == "$src_real" || $dst_real == "$src_real"/* || $src_real == "$dst_real"/* ]]; then
+  printf 'refusing: destination overlaps the checkout: %s\n' "$dst" >&2
+  exit 2
+fi
+
 backup_path() {
   local base="$1" stamp candidate n
   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -64,7 +82,8 @@ backup_path() {
 }
 
 if [[ $mode == undo ]]; then
-  if [[ -L $dst && "$(readlink -- "$dst")" == "$src" ]]; then
+  current="$(readlink -- "$dst" 2>/dev/null)"
+  if [[ -L $dst && $current == "$src" ]]; then
     if ((dry_run)); then
       printf 'remove   %s\n' "$dst"
     else
@@ -104,8 +123,20 @@ fi
 
 mkdir -p -- "$(dirname -- "$dst")"
 if [[ -n $backup ]]; then
+  if [[ -e $backup || -L $backup ]]; then
+    printf 'refusing: backup path appeared: %s\n' "$backup" >&2
+    exit 2
+  fi
   mv -n -- "$dst" "$backup"
+  if [[ -e $dst || -L $dst ]]; then
+    printf 'refusing: backup did not move %s\n' "$dst" >&2
+    exit 1
+  fi
   printf 'backed up %s -> %s\n' "$dst" "$backup"
+fi
+if [[ -e $dst || -L $dst ]]; then
+  printf 'refusing: %s appeared before linking\n' "$dst" >&2
+  exit 2
 fi
 ln -sn -- "$src" "$dst"
 printf 'linked   %s -> %s\n' "$dst" "$src"

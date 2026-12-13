@@ -16,7 +16,16 @@ check: test
     nix flake check --no-build --no-update-lock-file --no-write-lock-file
     nix build --no-link .#checks.{{system}}.portable
     nix build --no-link .#checks.{{system}}.editor-smoke
-    nix run .#neovim -- --headless -c qall!
+    @just start
+
+# Start the packaged editor in a throwaway home.
+start:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    home="$(mktemp -d)"
+    trap 'rm -rf "$home"' EXIT
+    HOME="$home" XDG_CONFIG_HOME="$home/.config" NVIM_FN_USER="$home/.config/nvf" \
+      nix run .#neovim -- --headless -c qall!
 
 # Link the minimal portable profile into $HOME without Nix.
 link:

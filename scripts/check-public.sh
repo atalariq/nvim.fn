@@ -3,12 +3,17 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 patterns=(
-  'host-a' 'host-b' 'host-c' '/home/user' '/Users/user'
+  '/home/[A-Za-z0-9._-]+' '/Users/[A-Za-z0-9._-]+'
   'sk-[A-Za-z0-9]{20,}' 'xox[baprs]-' 'ghp_[A-Za-z0-9]{20,}' 'BEGIN (OPENSSH|RSA|AGE) PRIVATE KEY'
 )
+# Host-specific needles come from CI, never from this public file.
+if [[ -n ${PRIVATE_NEEDLES:-} ]]; then
+  IFS=',' read -ra extra <<<"$PRIVATE_NEEDLES"
+  patterns+=("${extra[@]}")
+fi
 status=0
 for pattern in "${patterns[@]}"; do
-  if grep -rInE --exclude-dir=.git --exclude-dir=result --exclude=check-public.sh -- "$pattern" .; then
+  if grep -rInE --exclude-dir=.git --exclude-dir=.direnv --exclude-dir=result --exclude=check-public.sh -- "$pattern" .; then
     printf 'public check: forbidden pattern matched: %s\n' "$pattern" >&2
     status=1
   fi
