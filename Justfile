@@ -11,10 +11,11 @@ fmt:
 test:
     bash tests/test_link.sh
 
-# Same proof as CI: evaluate, run the portable check, start the editor.
+# Same proof as CI: evaluate, run the portable and editor smoke checks, start.
 check: test
     nix flake check --no-build --no-update-lock-file --no-write-lock-file
     nix build --no-link .#checks.{{system}}.portable
+    nix build --no-link .#checks.{{system}}.editor-smoke
     nix run .#neovim -- --headless -c qall!
 
 # Link the minimal portable profile into $HOME without Nix.

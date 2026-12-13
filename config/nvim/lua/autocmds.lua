@@ -1,7 +1,7 @@
 -- Editor-wide autocommands. Filetype maps and settings stay in after/ftplugin.
 local group = vim.api.nvim_create_autocmd
 local augroup = vim.api.nvim_create_augroup("dotfiles", { clear = true })
-local lsp_group = vim.api.nvim_create_augroup("dotfiles_lsp", { clear = true })
+local lsp_group = vim.api.nvim_create_augroup("dotfiles_lsp_hints", { clear = true })
 
 -- Trim trailing whitespace on code buffers, keeping the cursor in place.
 group("BufWritePre", {

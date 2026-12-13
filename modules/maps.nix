@@ -141,8 +141,9 @@ in
     visualOnly = {
       "<" = map "<gv" "Indent left";
       ">" = map ">gv" "Indent right";
-      "<leader>yr" = map ":'<,'>YankRef<cr>" "Yank path:range";
-      "<leader>yR" = map ":'<,'>YankRefText<cr>" "Yank path:range and text";
+      # Visual mode already inserts the range when `:` opens the command line.
+      "<leader>yr" = map ":YankRef<cr>" "Yank path:range";
+      "<leader>yR" = map ":YankRefText<cr>" "Yank path:range and text";
       "<C-a>" = luaMap "function() require('dial.map').manipulate('increment', 'visual') end" "Increment";
       "<C-x>" = luaMap "function() require('dial.map').manipulate('decrement', 'visual') end" "Decrement";
       "g<C-a>" =

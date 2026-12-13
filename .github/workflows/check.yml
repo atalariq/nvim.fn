@@ -31,6 +31,8 @@ jobs:
       # headless portable profile, so a broken init fails here.
       - name: Run the portable check
         run: nix build --no-link .#checks.x86_64-linux.portable
+      - name: Run the editor smoke check
+        run: nix build --no-link .#checks.x86_64-linux.editor-smoke
       # The editor is built below, but nothing starts it. Treat startup output
       # as the contract: no Lua errors, no stray Exxx messages. The personal
       # layer is exercised here too, since it is what users will edit most.

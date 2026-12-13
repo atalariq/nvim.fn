@@ -113,10 +113,42 @@
                 export XDG_DATA_HOME=$HOME/.local/share
                 export XDG_STATE_HOME=$HOME/.local/state
                 mkdir -p "$HOME"
-                NVIM_NO_PACK=1 nvim --headless                   -u ${./config/nvim}/init.lua                   --cmd "set runtimepath^=${./config/nvim}"                   '+lua assert(vim.o.shiftwidth == 2); assert(vim.o.number); assert(vim.g.mapleader == " ")'                   '+qa' 2>error.log || {
+                NVIM_NO_PACK=1 nvim --headless \
+                  -u ${./config/nvim}/init.lua \
+                  --cmd "set runtimepath^=${./config/nvim}" \
+                  '+lua assert(vim.o.shiftwidth == 2); assert(vim.o.number); assert(vim.g.mapleader == " "); local ok, list = pcall(vim.api.nvim_get_autocmds, { group = "dotfiles" }); if not ok or #list == 0 then vim.cmd("cquit 1") end' \
+                  '+qa' 2>error.log || {
                     cat error.log >&2
                     exit 1
                   }
+                if grep -qE 'Error detected|E[0-9]+:' error.log; then
+                  cat error.log >&2
+                  exit 1
+                fi
+                touch $out
+              '';
+
+          # The packaged editor must start, and the review commands must work.
+          editor-smoke =
+            pkgs.runCommand "nvim-editor-smoke"
+              {
+                nativeBuildInputs = [
+                  pkgs.git
+                  self.packages.${system}.neovim
+                ];
+              }
+              ''
+                export HOME=$TMPDIR/home
+                export XDG_CONFIG_HOME=$HOME/.config
+                mkdir -p "$HOME"
+                nvim --headless -c 'luafile ${./tests/editor-smoke.lua}' 2>error.log || {
+                  cat error.log >&2
+                  exit 1
+                }
+                if grep -qE 'Error detected|E[0-9]+:' error.log; then
+                  cat error.log >&2
+                  exit 1
+                fi
                 touch $out
               '';
 
