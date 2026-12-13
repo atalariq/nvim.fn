@@ -143,6 +143,13 @@ if [[ $mode == link ]]; then
     dst_abs="${dst_paths[i]}"
     rel="${dst_abs#"$target_abs"/}"
 
+    # Containment comes first: an existing destination behind a symlinked
+    # parent must not be backed up or taken over before this check.
+    if ((!allow_external_parents)) && external_parent "$(dirname "$dst_abs")"; then
+      conflicts+=("parent is a symlink, so the link would land outside the target: $rel")
+      continue
+    fi
+
     if [[ ! -e $src_abs ]]; then
       conflicts+=("missing source: ${src_abs#"$root"/}")
       continue
@@ -162,10 +169,6 @@ if [[ $mode == link ]]; then
       actions+=("backup|$rel|$src_abs")
       continue
     fi
-    if ((!allow_external_parents)) && external_parent "$(dirname "$dst_abs")"; then
-      conflicts+=("parent is a symlink, so the link would land outside the target: $rel")
-      continue
-    fi
     actions+=("link|$rel|$src_abs")
   done
 else
@@ -173,6 +176,10 @@ else
     dst_abs="${dst_paths[i]}"
     src_abs="${src_paths[i]}"
     rel="${dst_abs#"$target_abs"/}"
+    if ((!allow_external_parents)) && external_parent "$(dirname "$dst_abs")"; then
+      conflicts+=("parent is a symlink, so the link is outside the target: $rel")
+      continue
+    fi
     if [[ -L $dst_abs && "$(readlink -- "$dst_abs")" == "$src_abs" ]]; then
       actions+=("remove|$rel|$src_abs")
     elif [[ -e $dst_abs || -L $dst_abs ]]; then

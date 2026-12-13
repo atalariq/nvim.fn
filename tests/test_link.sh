@@ -151,6 +151,21 @@ case_rejects_parent_symlink_escape() {
   # link can opt in instead of editing the manifest.
   run --allow-external-parents >/dev/null
   check "explicit opt-in allows the parent" '[[ -L $case_dir/outside/app ]]'
+  if run --undo >/dev/null 2>"$case_dir/err"; then fail "undo through a symlinked parent should fail"; else pass; fi
+  check "undo left the external link" '[[ -L $case_dir/outside/app ]]'
+  teardown
+}
+
+case_rejects_parent_symlink_with_existing_config() {
+  # The containment check must run before the destination is classified as a
+  # backup or takeover; otherwise an existing config outside $HOME is moved.
+  setup
+  mkdir -p "$case_dir/outside/app"
+  printf 'keep\n' >"$case_dir/outside/app/file.txt"
+  ln -s "$case_dir/outside" "$home/.config"
+  if run >/dev/null 2>"$case_dir/err"; then fail "existing config behind a symlinked parent should fail"; else pass; fi
+  check "existing config untouched" '[[ -f $case_dir/outside/app/file.txt ]]'
+  check "no backup outside" '[[ -z "$(find "$case_dir/outside" -name "*.pre-link.*")" ]]'
   teardown
 }
 
@@ -189,6 +204,7 @@ case_undo_only_removes_owned_links
 case_dry_run_changes_nothing
 case_rejects_nested_and_duplicate
 case_rejects_parent_symlink_escape
+case_rejects_parent_symlink_with_existing_config
 case_missing_source_fails
 case_rejects_escaping_destination
 case_spaces_in_paths
