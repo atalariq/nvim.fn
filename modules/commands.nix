@@ -13,9 +13,29 @@ in
       return string.match(name, ".*mise.*%.toml$") ~= nil
     end, { force = true, all = false })
 
-    -- `:Git` belongs to vim-fugitive. A local command with the same name is
-    -- loaded first and then overwritten by the plugin, so it would be dead
-    -- code; git-in-a-terminal uses the ToggleTerm mappings instead.
+    -- Lazygit in a floating terminal at the repository root. Toggleterm is
+    -- required on first use, so startup does not pay for it.
+    local function dotfiles_repo_root()
+      local out = vim.fn.systemlist({ "git", "rev-parse", "--show-toplevel" })
+      if vim.v.shell_error == 0 and out[1] and out[1] ~= "" then
+        return out[1]
+      end
+      return vim.fn.getcwd()
+    end
+
+    vim.api.nvim_create_user_command("Lazygit", function()
+      if vim.fn.executable("lazygit") == 0 then
+        vim.notify("lazygit is not on PATH", vim.log.levels.ERROR)
+        return
+      end
+      local Terminal = require("toggleterm.terminal").Terminal
+      Terminal:new({
+        cmd = "lazygit",
+        dir = dotfiles_repo_root(),
+        direction = "float",
+        hidden = true,
+      }):toggle()
+    end, { desc = "Open lazygit at the repository root" })
 
     vim.api.nvim_create_user_command("FormatToggle", function()
       vim.g.nvf_format_save = not vim.g.nvf_format_save

@@ -119,6 +119,7 @@ in
         ripgrep
         fd
         fzf
+        lazygit
       ]
       ++ lib.optionals isFull [
         curl
@@ -361,10 +362,6 @@ in
       };
     };
 
-    # vim-fugitive covers staging, :Git, and the status buffer. Neogit was
-    # removed: two UIs over the same index meant two sets of habits for one job.
-    git.vim-fugitive.enable = true;
-
     # mini.surround replaces nvim-surround so the legacy sa/sd/sr maps stay.
     utility.surround.enable = false;
     mini.surround = {
@@ -498,13 +495,6 @@ in
             require("render-markdown").buf_disable()
           end
         '';
-      };
-      "hunk.nvim" = {
-        package = pkgs.vimPlugins.hunk-nvim;
-        cmd = [
-          "HunkDiffView"
-          "HunkDiffEditor"
-        ];
       };
       "oil.nvim" = {
         package = pkgs.vimPlugins.oil-nvim;
