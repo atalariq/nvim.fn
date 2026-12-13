@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Behaviour tests for scripts/link.sh. Each case builds a throwaway repository
-# and home so the real $HOME is never touched.
+# Behaviour tests for scripts/link.sh. Each case uses a throwaway repo and
+# home, so the real $HOME is never touched.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,195 +17,109 @@ fail() {
 check() { if eval "$2"; then pass; else fail "$1"; fi; }
 
 setup() {
-  case_dir="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-link-test.XXXXXX")"
+  case_dir="$(mktemp -d "${TMPDIR:-/tmp}/link-test.XXXXXX")"
   repo="$case_dir/repo"
   home="$case_dir/home"
-  mkdir -p "$repo/scripts" "$repo/config/app/sub" "$home"
+  mkdir -p "$repo/scripts" "$repo/config/nvim" "$home"
   cp "$script" "$repo/scripts/link.sh"
-  printf 'app\n' >"$repo/config/app/file.txt"
-  printf 'nested\n' >"$repo/config/app/sub/child.txt"
-  printf 'config/app\t.config/app\n' >"$repo/link-manifest.tsv"
-  export XDG_RUNTIME_DIR="$case_dir/run"
-  mkdir -p "$XDG_RUNTIME_DIR"
+  printf 'set number\n' >"$repo/config/nvim/init.lua"
+  export HOME="$home"
+  unset XDG_CONFIG_HOME
 }
 
 teardown() { rm -rf "$case_dir"; }
 
-run() { (cd "$repo" && DOTFILES_TARGET="$home" bash ./scripts/link.sh "$@"); }
+run() { (cd "$repo" && bash ./scripts/link.sh "$@"); }
 
-case_real_manifest_dry_run() {
-  # The synthetic cases never read the tracked manifest, so a renamed source or
-  # a nested destination would only fail on the owner's machine.
+case_fresh_link() {
   setup
-  out="$(
-    cd "${script%/scripts/link.sh}" &&
-      DOTFILES_TARGET="$home" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-        bash scripts/link.sh --dry-run 2>&1
-  )"
-  check "the tracked manifest plans without conflicts" '[[ -n $out ]] && [[ $out != *"conflict"* ]]'
-  check "no source is missing from the tracked manifest" '[[ $out != *"missing source"* ]]'
+  run >/dev/null
+  check "fresh link created" '[[ -L $home/.config/nvim ]]'
+  check "link points at the checkout" '[[ "$(readlink -- "$home/.config/nvim")" == "$repo/config/nvim" ]]'
   teardown
 }
 
-case_fresh_and_idempotent() {
+case_idempotent() {
   setup
   run >/dev/null
-  check "fresh install creates the link" '[[ -L $home/.config/app ]]'
-  check "link points at the checkout" '[[ "$(readlink -- "$home/.config/app")" == "$repo/config/app" ]]'
   out="$(run)"
-  check "second run reports the link as already owned" '[[ "$out" == *"ok "* ]]'
-  check "second run creates no duplicate" '[[ "$(readlink -- "$home/.config/app")" == "$repo/config/app" ]]'
+  check "second run reports ok" '[[ $out == *"ok "* ]]'
+  check "no duplicate link" '[[ "$(readlink -- "$home/.config/nvim")" == "$repo/config/nvim" ]]'
   teardown
 }
 
-case_real_file_is_backed_up() {
+case_backs_up_a_real_file() {
   setup
   mkdir -p "$home/.config"
-  printf 'mine\n' >"$home/.config/app"
+  printf 'old\n' >"$home/.config/nvim"
   run >/dev/null
-  check "real file moved to a timestamped backup" 'ls "$home"/.config/app.pre-link.* >/dev/null 2>&1'
-  check "backup keeps the original content" 'grep -q mine "$home"/.config/app.pre-link.*'
-  check "destination is now the link" '[[ -L $home/.config/app ]]'
+  check "new link exists" '[[ -L $home/.config/nvim ]]'
+  # shellcheck disable=SC2034  # read by the eval in check()
+  backup="$(find "$home/.config" -maxdepth 1 -name 'nvim.pre-link.*' -type f | head -1)"
+  check "backup kept the old file" '[[ -f $backup ]]'
+  check "backup content" 'grep -q old "$backup"'
   teardown
 }
 
-case_dangling_link_is_taken_over() {
+case_backs_up_a_real_directory() {
   setup
-  mkdir -p "$home/.config"
-  ln -s "$case_dir/does-not-exist" "$home/.config/app"
+  mkdir -p "$home/.config/nvim"
+  printf 'old\n' >"$home/.config/nvim/init.lua"
   run >/dev/null
-  check "dangling link replaced" '[[ "$(readlink -- "$home/.config/app")" == "$repo/config/app" ]]'
+  check "new link exists" '[[ -L $home/.config/nvim ]]'
+  # shellcheck disable=SC2034  # read by the eval in check()
+  backup="$(find "$home/.config" -maxdepth 1 -name 'nvim.pre-link.*' -type d | head -1)"
+  check "backup kept the old directory" '[[ -f $backup/init.lua ]]'
   teardown
 }
 
-case_store_link_is_taken_over() {
-  setup
-  local store
-  store="$(readlink -f "$(command -v bash)")"
-  if [[ $store != /nix/store/* ]]; then
-    pass
-    teardown
-    return
-  fi
-  mkdir -p "$home/.config"
-  ln -s "$store" "$home/.config/app"
-  run >/dev/null
-  check "store link replaced" '[[ "$(readlink -- "$home/.config/app")" == "$repo/config/app" ]]'
-  teardown
-}
-
-case_foreign_symlink_aborts() {
+case_refuses_a_foreign_symlink() {
   setup
   mkdir -p "$home/.config" "$case_dir/elsewhere"
-  ln -s "$case_dir/elsewhere" "$home/.config/app"
-  if run >/dev/null 2>"$case_dir/err"; then fail "foreign symlink should conflict"; else pass; fi
-  check "foreign symlink survives" '[[ "$(readlink -- "$home/.config/app")" == "$case_dir/elsewhere" ]]'
-  check "conflict names the path" 'grep -q "occupied by another symlink" "$case_dir/err"'
+  ln -s "$case_dir/elsewhere" "$home/.config/nvim"
+  if run >/dev/null 2>"$case_dir/err"; then fail "foreign symlink should fail"; else pass; fi
+  check "foreign link untouched" '[[ "$(readlink -- "$home/.config/nvim")" == "$case_dir/elsewhere" ]]'
+  check "refusal message" 'grep -q "refusing" "$case_dir/err"'
   teardown
 }
 
-case_undo_only_removes_owned_links() {
+case_refuses_a_broken_symlink() {
+  setup
+  mkdir -p "$home/.config"
+  ln -s "$case_dir/missing" "$home/.config/nvim"
+  if run >/dev/null 2>&1; then fail "broken symlink should fail"; else pass; fi
+  check "broken link untouched" '[[ -L $home/.config/nvim ]]'
+  teardown
+}
+
+case_undo_removes_only_owned_links() {
   setup
   run >/dev/null
-  rm "$home/.config/app"
-  ln -s "$case_dir/user-link" "$home/.config/app"
   run --undo >/dev/null
-  check "user replacement survives undo" '[[ "$(readlink -- "$home/.config/app")" == "$case_dir/user-link" ]]'
-  rm "$home/.config/app"
-  run >/dev/null
-  run --undo >/dev/null
-  check "owned link removed by undo" '[[ ! -e $home/.config/app && ! -L $home/.config/app ]]'
-  run --undo >/dev/null
-  check "second undo is a no-op" '[[ ! -e $home/.config/app ]]'
+  check "owned link removed" '[[ ! -e $home/.config/nvim && ! -L $home/.config/nvim ]]'
+  mkdir -p "$case_dir/elsewhere"
+  ln -s "$case_dir/elsewhere" "$home/.config/nvim"
+  out="$(run --undo)"
+  check "foreign link kept" '[[ -L $home/.config/nvim ]]'
+  check "kept message" '[[ $out == *"kept"* ]]'
   teardown
 }
 
 case_dry_run_changes_nothing() {
   setup
-  mkdir -p "$home/.config"
-  printf 'mine\n' >"$home/.config/app"
-  run --dry-run >/dev/null
-  check "dry run keeps the real file" '[[ -f $home/.config/app && ! -L $home/.config/app ]]'
+  # shellcheck disable=SC2034  # read by the eval in check()
+  out="$(run --dry-run)"
+  check "dry run prints link" '[[ $out == *"link"* ]]'
+  check "dry run creates nothing" '[[ ! -e $home/.config/nvim ]]'
   teardown
 }
 
-case_rejects_nested_and_duplicate() {
+case_honours_xdg_config_home() {
   setup
-  printf 'config/app\t.config/app\nconfig/app/file.txt\t.config/app/file.txt\n' >"$repo/link-manifest.tsv"
-  if run >/dev/null 2>"$case_dir/err"; then fail "nested destinations should fail"; else pass; fi
-  check "nested message" 'grep -q "nested destinations" "$case_dir/err"'
-  printf 'config/app\t.config/app\nconfig/app\t.config/app\n' >"$repo/link-manifest.tsv"
-  if run >/dev/null 2>"$case_dir/err"; then fail "duplicate destinations should fail"; else pass; fi
-  check "duplicate message" 'grep -q "duplicate destination" "$case_dir/err"'
-  teardown
-}
-
-case_rejects_parent_symlink_escape() {
-  setup
-  mkdir -p "$case_dir/outside"
-  ln -s "$case_dir/outside" "$home/.config"
-  if run >/dev/null 2>"$case_dir/err"; then fail "symlinked parent should fail"; else pass; fi
-  check "escape message" 'grep -q "parent is a symlink" "$case_dir/err"'
-  check "nothing written outside" '[[ -z "$(ls -A "$case_dir/outside")" ]]'
-  # The installer's one deliberate relaxation: an operator who knows the parent
-  # link can opt in instead of editing the manifest.
-  run --allow-external-parents >/dev/null
-  check "explicit opt-in allows the parent" '[[ -L $case_dir/outside/app ]]'
-  if run --undo >/dev/null 2>"$case_dir/err"; then fail "undo through a symlinked parent should fail"; else pass; fi
-  check "undo left the external link" '[[ -L $case_dir/outside/app ]]'
-  teardown
-}
-
-case_rejects_parent_symlink_with_existing_config() {
-  # The containment check must run before the destination is classified as a
-  # backup or takeover; otherwise an existing config outside $HOME is moved.
-  setup
-  mkdir -p "$case_dir/outside/app"
-  printf 'keep\n' >"$case_dir/outside/app/file.txt"
-  ln -s "$case_dir/outside" "$home/.config"
-  if run >/dev/null 2>"$case_dir/err"; then fail "existing config behind a symlinked parent should fail"; else pass; fi
-  check "existing config untouched" '[[ -f $case_dir/outside/app/file.txt ]]'
-  check "no backup outside" '[[ -z "$(find "$case_dir/outside" -name "*.pre-link.*")" ]]'
-  teardown
-}
-
-case_rejects_resolved_nested_destinations() {
-  # One manifest action can change where a later destination resolves; the
-  # preflight must compare resolved parents, not just lexical paths.
-  setup
-  mkdir -p "$home/primary"
-  ln -s "$home/primary" "$home/alias"
-  printf 'config/app\tprimary\nconfig/app/sub\talias/child\n' >"$repo/link-manifest.tsv"
-  if run >/dev/null 2>"$case_dir/err"; then fail "resolved nested destinations should fail"; else pass; fi
-  check "resolved nested message" 'grep -q "nested destinations" "$case_dir/err"'
-  check "primary untouched" '[[ -d $home/primary && ! -L $home/primary ]]'
-  check "child not created" '[[ ! -e $home/primary/child ]]'
-  teardown
-}
-
-case_destination_with_pipe() {
-  setup
-  printf 'config/app\t.config/app|test\n' >"$repo/link-manifest.tsv"
+  export XDG_CONFIG_HOME="$case_dir/xdg"
   run >/dev/null
-  check "pipe destination links" '[[ -L "$home/.config/app|test" ]]'
-  run --undo >/dev/null
-  check "pipe destination unlinks" '[[ ! -e "$home/.config/app|test" ]]'
-  teardown
-}
-
-case_missing_source_fails() {
-  setup
-  printf 'config/missing\t.config/missing\n' >"$repo/link-manifest.tsv"
-  if run >/dev/null 2>"$case_dir/err"; then fail "missing source should fail"; else pass; fi
-  check "missing source message" 'grep -q "missing source" "$case_dir/err"'
-  teardown
-}
-
-case_rejects_escaping_destination() {
-  setup
-  printf 'config/app\t../escape\n' >"$repo/link-manifest.tsv"
-  if run >/dev/null 2>&1; then fail "escaping destination should fail"; else pass; fi
-  check "nothing created above the target" '[[ ! -e $case_dir/escape ]]'
+  check "link under XDG_CONFIG_HOME" '[[ -L $case_dir/xdg/nvim ]]'
+  check "nothing under ~/.config" '[[ ! -e $home/.config/nvim ]]'
   teardown
 }
 
@@ -213,27 +127,30 @@ case_spaces_in_paths() {
   setup
   home="$case_dir/home with space"
   mkdir -p "$home"
+  export HOME="$home"
   run >/dev/null
-  check "space-containing target links" '[[ -L "$home/.config/app" ]]'
+  check "space-containing home links" '[[ -L "$home/.config/nvim" ]]'
   teardown
 }
 
-case_fresh_and_idempotent
-case_real_manifest_dry_run
-case_real_file_is_backed_up
-case_dangling_link_is_taken_over
-case_store_link_is_taken_over
-case_foreign_symlink_aborts
-case_undo_only_removes_owned_links
+case_missing_source_fails() {
+  setup
+  rm -rf "$repo/config/nvim"
+  if run >/dev/null 2>&1; then fail "missing source should fail"; else pass; fi
+  teardown
+}
+
+case_fresh_link
+case_idempotent
+case_backs_up_a_real_file
+case_backs_up_a_real_directory
+case_refuses_a_foreign_symlink
+case_refuses_a_broken_symlink
+case_undo_removes_only_owned_links
 case_dry_run_changes_nothing
-case_rejects_nested_and_duplicate
-case_rejects_parent_symlink_escape
-case_rejects_parent_symlink_with_existing_config
-case_rejects_resolved_nested_destinations
-case_destination_with_pipe
-case_missing_source_fails
-case_rejects_escaping_destination
+case_honours_xdg_config_home
 case_spaces_in_paths
+case_missing_source_fails
 
 printf '%d checks, %d failure(s)\n' "$checks" "$failures"
 ((failures == 0))

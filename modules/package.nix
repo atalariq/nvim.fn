@@ -1,7 +1,7 @@
 {
   nvf,
   pkgs,
-  # The store copy of the runtime tree is the default. A private host can pass
+  # The store copy of the runtime tree is the default. A host can pass
   # a live path so after/ftplugin, queries and snippets stay editable.
   runtime ? ../config/nvim-fn,
   nerdFont ? false,

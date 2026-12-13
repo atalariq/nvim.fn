@@ -1,4 +1,4 @@
-# Public editor profile. Host deployment lives in the private inventory.
+# Public editor profile.
 
 system := `nix eval --raw --impure --expr builtins.currentSystem`
 

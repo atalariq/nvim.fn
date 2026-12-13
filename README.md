@@ -87,8 +87,11 @@ cd ~/nvim.fn
 ./scripts/link.sh
 ```
 
-That links `config/nvim` to `~/.config/nvim`. Only tracked config is linked;
-plugins install into `stdpath("data")` and never into the checkout.
+That links `config/nvim` to `$XDG_CONFIG_HOME/nvim`, or `~/.config/nvim` when
+XDG is unset. An existing file or directory there is moved to
+`<path>.pre-link.<UTC timestamp>`. `--undo` removes only the link this script
+owns and does not restore the backup. Only tracked config is linked; plugins
+install into `stdpath("data")` and never into the checkout.
 
 What the profile uses without plugins:
 
@@ -123,7 +126,6 @@ config/nvim/          portable minimal profile
 config/nvim/nvim-pack-lock.json
 docs/plugins.md       installed plugins and their roles
 docs/tooling.md       how project tooling reaches the editor
-link-manifest.tsv     source -> $HOME map
 scripts/link.sh       symlink installer with dry-run and undo
 ```
 
