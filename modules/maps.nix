@@ -49,8 +49,8 @@ in
       "<leader>bv" = cmd "vsplit" "Vertical split";
       "<leader>w" = cmd "write" "Save";
       "<leader>q" = cmd "quit" "Quit";
-      "<leader>x" = luaMap "function() require('quicker').toggle() end" "Toggle quickfix";
-      "<leader>X" =
+      "<leader>xx" = luaMap "function() require('quicker').toggle() end" "Toggle quickfix";
+      "<leader>xX" =
         luaMap "function() require('quicker').toggle({ loclist = true }) end" "Toggle loclist";
       "<leader>sr" = cmd "GrugFar" "Search and replace";
       "<leader>ud" = cmd "UndotreeToggle" "Undo history";
@@ -88,6 +88,12 @@ in
       "<leader>uw" = luaMap "function() vim.wo.wrap = not vim.wo.wrap end" "Toggle wrap";
       "<leader>cd" =
         luaMap "function() local root = vim.fs.root(0, { '.git', 'package.json', 'Cargo.toml', 'go.mod', 'pyproject.toml' }); vim.cmd.cd(root or vim.fn.expand('%:p:h')) end" "Cd to project root";
+      "<leader>cr" =
+        luaMap "function() require('inc_rename').rename({ input_method = 'cmdline' }) end" "Rename with preview";
+
+      # References for prompts and review notes.
+      "<leader>yr" = cmd "YankRef" "Yank path:line";
+      "<leader>yR" = cmd "YankRefText" "Yank path:line and text";
 
       # Git: gitsigns owns hunks, lazygit owns the repository UI.
       "<leader>hp" = cmd "Gitsigns preview_hunk_inline" "Preview hunk inline";
@@ -135,6 +141,8 @@ in
     visualOnly = {
       "<" = map "<gv" "Indent left";
       ">" = map ">gv" "Indent right";
+      "<leader>yr" = map ":'<,'>YankRef<cr>" "Yank path:range";
+      "<leader>yR" = map ":'<,'>YankRefText<cr>" "Yank path:range and text";
       "<C-a>" = luaMap "function() require('dial.map').manipulate('increment', 'visual') end" "Increment";
       "<C-x>" = luaMap "function() require('dial.map').manipulate('decrement', 'visual') end" "Decrement";
       "g<C-a>" =

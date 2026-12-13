@@ -100,18 +100,14 @@ in
     ./commands.nix
   ];
 
-  # blink-cmp-git's LuaRocks dependency pulls plenary.nvim while nvf already
-  # starts the nixpkgs plenary-nvim; drop the second copy.
-  mnw.plugins.startAttrs."plenary.nvim" = lib.mkForce null;
-
   vim = {
     # `vim` is a separate server editor on this machine, so the aliases stay off.
     viAlias = false;
     vimAlias = false;
 
-    # blink-cmp-git registers a completion source module; it must be on the
-    # packpath before blink.cmp is configured.
-    startPlugins = [ pkgs.vimPlugins.blink-cmp-git ];
+    # UI that needs no language toolchain, so both profiles get it.
+    ui.dropbar-nvim.enable = true;
+    visuals.fidget-nvim.enable = true;
 
     # Tools the config shells out to: fzf-lua needs rg/fd/fzf, gitsigns needs
     # git, image and markdown helpers need curl/gzip. Minimal keeps only the
@@ -129,6 +125,7 @@ in
         curl
         gzip
         yamllint
+        ruff
         zoxide
         fish
       ]
@@ -145,9 +142,10 @@ in
       mappings = {
         goToDefinition = "gd";
         codeAction = "<leader>ca";
-        renameSymbol = "<leader>cr";
+        renameSymbol = "<leader>cR";
       };
       inlayHints.enable = false; # idempotent per-buffer branch lives in core.nix
+      trouble.enable = true;
       presets = {
         emmet-ls.enable = true;
         tailwindcss-language-server.enable = true;
@@ -263,10 +261,9 @@ in
         signature.enabled = true;
         sources = {
           # lazydev and LSP only exist in the full profile; minimal still gets
-          # git, path, snippet and buffer completion without any toolchain.
+          # path, snippet and buffer completion without any toolchain.
           default = lib.mkForce (
-            [ "git" ]
-            ++ lib.optionals isFull [
+            lib.optionals isFull [
               "lazydev"
               "lsp"
             ]
@@ -277,11 +274,6 @@ in
             ]
           );
           providers = {
-            git = {
-              module = "blink-cmp-git";
-              name = "Git";
-              opts = { };
-            };
             snippets.opts = {
               friendly_snippets = true;
               search_paths = [ "${runtime}/snippets" ];
@@ -352,6 +344,7 @@ in
       enable = true;
       linters_by_ft = {
         fish = [ "fish" ];
+        python = [ "ruff" ];
         yaml = [ "yamllint" ];
       };
       linters.selene.args = [
@@ -442,6 +435,12 @@ in
       setupOpts.style = if nerdFont then "glyph" else "ascii";
     };
     autopairs.nvim-autopairs.enable = true;
+
+    # inc-rename previews the LSP rename in the buffer before it applies.
+    extraPlugins.inc-rename = {
+      package = pkgs.vimPlugins.inc-rename-nvim;
+      setup = "require('inc_rename').setup({})";
+    };
 
     # Spell dictionaries as a data-only plugin: compiled `.spl` files on the
     # runtimepath are what Neovim reads (hunspell sources are not accepted).

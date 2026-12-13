@@ -37,6 +37,40 @@ in
       }):toggle()
     end, { desc = "Open lazygit at the repository root" })
 
+    -- A file:line reference for an agent prompt. With text, the selected
+    -- lines follow in a fenced block.
+    local function yank_ref(first, last, with_text)
+      local path = vim.api.nvim_buf_get_name(0)
+      if path == "" then
+        vim.notify("yank-ref: unnamed buffer", vim.log.levels.WARN)
+        return
+      end
+      if first > last then
+        first, last = last, first
+      end
+      local rel = vim.fn.fnamemodify(path, ":.")
+      local ref = first == last and (rel .. ":" .. first) or (rel .. ":" .. first .. "-" .. last)
+      local out = { ref }
+      if with_text then
+        table.insert(out, "")
+        table.insert(out, "```" .. vim.bo.filetype)
+        vim.list_extend(out, vim.api.nvim_buf_get_lines(0, first - 1, last, false))
+        table.insert(out, "```")
+      end
+      local text = table.concat(out, "\n")
+      pcall(vim.fn.setreg, "+", text)
+      vim.fn.setreg('"', text)
+      vim.notify("yanked " .. ref)
+    end
+
+    vim.api.nvim_create_user_command("YankRef", function(opts)
+      yank_ref(opts.line1, opts.line2, false)
+    end, { range = true, desc = "Yank path:line to the clipboard" })
+
+    vim.api.nvim_create_user_command("YankRefText", function(opts)
+      yank_ref(opts.line1, opts.line2, true)
+    end, { range = true, desc = "Yank path:line and the selected text" })
+
     vim.api.nvim_create_user_command("FormatToggle", function()
       vim.g.nvf_format_save = not vim.g.nvf_format_save
       vim.notify("format-on-save " .. (vim.g.nvf_format_save and "enabled" or "disabled"))
