@@ -12,9 +12,16 @@ if [[ -n ${PRIVATE_NEEDLES:-} ]]; then
   patterns+=("${extra[@]}")
 fi
 status=0
+index=0
 for pattern in "${patterns[@]}"; do
-  if grep -rInE --exclude-dir=.git --exclude-dir=.direnv --exclude-dir=result --exclude=check-public.sh -- "$pattern" .; then
-    printf 'public check: forbidden pattern matched: %s\n' "$pattern" >&2
+  index=$((index + 1))
+  rc=0
+  matches="$(grep -rlIE --exclude-dir=.git --exclude-dir=.direnv --exclude-dir=result --exclude=check-public.sh -- "$pattern" . 2>/dev/null)" || rc=$?
+  if ((rc == 2)); then
+    printf 'public check: rule %d could not scan\n' "$index" >&2
+    status=1
+  elif [[ -n $matches ]]; then
+    printf 'public check: rule %d matched in:\n%s\n' "$index" "$matches" >&2
     status=1
   fi
 done

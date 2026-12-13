@@ -25,7 +25,7 @@ Leader is `Space`; local leader is `\`. This is a snapshot of
 | `<leader>fo` | Old files |
 | `<leader>fr` | Resume the last search |
 | `<leader>fp` | All pickers |
-| `<leader>ft` | Tags |
+| `<leader>ft` | Live grep over tags |
 | `<leader>fd` | Document diagnostics |
 | `<leader>fD` | Workspace diagnostics |
 | `<leader>fq` | Quickfix |
@@ -35,7 +35,7 @@ Leader is `Space`; local leader is `\`. This is a snapshot of
 | Key | Action |
 |---|---|
 | `<leader>e` | Oil file explorer |
-| `<leader>E` | Oil in the file's directory |
+| `<leader>E` | Oil in the file's directory (changes cwd) |
 | `<leader>p` | Paste an image |
 | `<leader>bn` | New buffer |
 | `<leader>bv` | Vertical split |

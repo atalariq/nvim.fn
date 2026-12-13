@@ -1,6 +1,3 @@
 title = "nvim.nix public tree"
 [extend]
 useDefault = true
-[allowlist]
-description = "No fixture secrets are expected here"
-paths = ['''README.md''']

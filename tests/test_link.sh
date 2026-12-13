@@ -156,6 +156,58 @@ case_rejects_source_overlap() {
   teardown
 }
 
+case_rejects_checkout_overlap() {
+  setup
+  export XDG_CONFIG_HOME="$repo"
+  if run >/dev/null 2>&1; then fail "checkout as destination should fail"; else pass; fi
+  check "no link in the checkout" '[[ ! -e $repo/nvim ]]'
+  teardown
+}
+
+case_rejects_indirect_source_overlap() {
+  setup
+  mkdir -p "$case_dir/alias"
+  ln -s "$repo/config/nvim" "$case_dir/alias/src"
+  export XDG_CONFIG_HOME="$case_dir/alias/src/new"
+  if run >/dev/null 2>&1; then fail "indirect source overlap should fail"; else pass; fi
+  check "nothing created inside the source" '[[ ! -e $repo/config/nvim/new ]]'
+  teardown
+}
+
+case_rejects_default_config_escape() {
+  setup
+  mkdir -p "$case_dir/outside"
+  ln -s "$case_dir/outside" "$home/.config"
+  if run >/dev/null 2>&1; then fail "implicit external config should fail"; else pass; fi
+  check "nothing written outside" '[[ -z "$(ls -A "$case_dir/outside")" ]]'
+  # An explicit XDG selection is intentional and allowed.
+  export XDG_CONFIG_HOME="$case_dir/outside"
+  run >/dev/null
+  check "explicit XDG links outside" '[[ -L $case_dir/outside/nvim ]]'
+  teardown
+}
+
+case_undo_without_source() {
+  setup
+  run >/dev/null
+  rm -rf "$repo/config/nvim"
+  run --undo >/dev/null
+  check "owned link removed without the source" '[[ ! -e $home/.config/nvim && ! -L $home/.config/nvim ]]'
+  teardown
+}
+
+case_newline_foreign_link() {
+  setup
+  mkdir -p "$home/.config"
+  ln -s "$repo/config/nvim"$'\n' "$home/.config/nvim"
+  if run >/dev/null 2>&1; then fail "newline-suffixed foreign link should fail"; else pass; fi
+  # shellcheck disable=SC2034  # read by the eval in check()
+  out="$(run --undo)"
+  check "newline-suffixed link kept" '[[ -L $home/.config/nvim ]]'
+  check "kept message for newline link" '[[ $out == *"kept"* ]]'
+  teardown
+}
+
 case_fresh_link
 case_idempotent
 case_backs_up_a_real_file
@@ -169,6 +221,11 @@ case_spaces_in_paths
 case_missing_source_fails
 case_rejects_relative_xdg
 case_rejects_source_overlap
+case_rejects_checkout_overlap
+case_rejects_indirect_source_overlap
+case_rejects_default_config_escape
+case_undo_without_source
+case_newline_foreign_link
 
 printf '%d checks, %d failure(s)\n' "$checks" "$failures"
 ((failures == 0))

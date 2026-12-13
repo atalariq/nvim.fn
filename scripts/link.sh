@@ -42,30 +42,78 @@ done
   printf 'HOME is not set\n' >&2
   exit 1
 }
-[[ -d $src ]] || {
-  printf 'missing source: %s\n' "$src" >&2
-  exit 1
-}
 [[ -d $home ]] || {
   printf 'missing home directory: %s\n' "$home" >&2
   exit 1
 }
+home_real="$(cd -P -- "$home" && pwd -P)"
 
 if [[ -n ${XDG_CONFIG_HOME:-} && $XDG_CONFIG_HOME != /* ]]; then
   printf 'XDG_CONFIG_HOME must be absolute: %s\n' "$XDG_CONFIG_HOME" >&2
   exit 1
 fi
 
-# Refuse a destination that is the checkout, contains it, or sits inside it.
-src_real="$(cd -P -- "$src" && pwd -P)"
-if [[ -d $config_home ]]; then
-  config_real="$(cd -P -- "$config_home" && pwd -P)"
-else
-  config_real="$config_home"
+# An implicit ~/.config that resolves outside HOME is a redirect the user did
+# not ask for. Require an explicit XDG_CONFIG_HOME there.
+if [[ -z ${XDG_CONFIG_HOME:-} && -e $home/.config ]]; then
+  config_parent_real="$(cd -P -- "$home/.config" 2>/dev/null && pwd -P || true)"
+  if [[ -n $config_parent_real && $config_parent_real != "$home_real" && $config_parent_real != "$home_real"/* ]]; then
+    printf 'refusing: ~/.config resolves outside HOME; set XDG_CONFIG_HOME explicitly\n' >&2
+    exit 2
+  fi
 fi
-dst_real="$config_real/$(basename -- "$dst")"
+
+# Resolve the destination through every existing parent symlink. The leaf is
+# not followed; ownership is proved with readlink later.
+resolve_destination() {
+  local p="$1" dir base real
+  dir="$(dirname -- "$p")"
+  base="$(basename -- "$p")"
+  while [[ ! -e $dir && ! -L $dir ]]; do
+    base="$(basename -- "$dir")/$base"
+    dir="$(dirname -- "$dir")"
+    [[ $dir != "/" ]] || break
+  done
+  real="$(cd -P -- "$dir" 2>/dev/null && pwd -P)" || real="$dir"
+  printf '%s/%s' "$real" "$base"
+}
+
+dst_real="$(resolve_destination "$dst")"
+# readlink appends a newline; the sentinel keeps any newline that is part of
+# the stored target, so ownership compares the exact bytes.
+src_nl="$src"$'\n'
+
+if [[ $mode == undo ]]; then
+  current="$(readlink -- "$dst" 2>/dev/null; printf x)"
+  current="${current%x}"
+  if [[ -L $dst && $current == "$src_nl" ]]; then
+    if ((dry_run)); then
+      printf 'remove   %s\n' "$dst"
+    else
+      rm -- "$dst"
+      printf 'removed  %s\n' "$dst"
+    fi
+  elif [[ -e $dst || -L $dst ]]; then
+    printf 'kept     %s (not a link this script owns)\n' "$dst"
+  else
+    printf 'nothing to do: %s does not exist\n' "$dst"
+  fi
+  exit 0
+fi
+
+[[ -d $src ]] || {
+  printf 'missing source: %s\n' "$src" >&2
+  exit 1
+}
+src_real="$(cd -P -- "$src" && pwd -P)"
+root_real="$(cd -P -- "$root" && pwd -P)"
+
+if [[ $dst_real == "$root_real" || $dst_real == "$root_real"/* || $root_real == "$dst_real"/* ]]; then
+  printf 'refusing: destination is inside the checkout: %s\n' "$dst" >&2
+  exit 2
+fi
 if [[ $dst_real == "$src_real" || $dst_real == "$src_real"/* || $src_real == "$dst_real"/* ]]; then
-  printf 'refusing: destination overlaps the checkout: %s\n' "$dst" >&2
+  printf 'refusing: destination overlaps the source: %s\n' "$dst" >&2
   exit 2
 fi
 
@@ -81,26 +129,10 @@ backup_path() {
   printf '%s' "$candidate"
 }
 
-if [[ $mode == undo ]]; then
-  current="$(readlink -- "$dst" 2>/dev/null)"
-  if [[ -L $dst && $current == "$src" ]]; then
-    if ((dry_run)); then
-      printf 'remove   %s\n' "$dst"
-    else
-      rm -- "$dst"
-      printf 'removed  %s\n' "$dst"
-    fi
-  elif [[ -e $dst || -L $dst ]]; then
-    printf 'kept     %s (not a link this script owns)\n' "$dst"
-  else
-    printf 'nothing to do: %s does not exist\n' "$dst"
-  fi
-  exit 0
-fi
-
 if [[ -L $dst ]]; then
-  current="$(readlink -- "$dst")"
-  if [[ $current == "$src" ]]; then
+  current="$(readlink -- "$dst"; printf x)"
+  current="${current%x}"
+  if [[ $current == "$src_nl" ]]; then
     printf 'ok       %s\n' "$dst"
     exit 0
   fi

@@ -66,9 +66,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - macos-14
-          - ubuntu-24.04-arm
+        include:
+          - os: macos-14
+            system: aarch64-darwin
+          - os: ubuntu-24.04-arm
+            system: aarch64-linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -101,6 +103,11 @@ jobs:
             echo 'startup errors found' >&2
             exit 1
           fi
+      - name: Run the smoke checks
+        run: |
+          nix build --no-link \
+            .#checks.${{ matrix.system }}.portable \
+            .#checks.${{ matrix.system }}.editor-smoke
   public:
     runs-on: ubuntu-latest
     steps:

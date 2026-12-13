@@ -13,10 +13,12 @@ in
       return string.match(name, ".*mise.*%.toml$") ~= nil
     end, { force = true, all = false })
 
-    -- Lazygit in a floating terminal at the repository root. Toggleterm is
-    -- required on first use, so startup does not pay for it.
+    -- Lazygit in a floating terminal at the file's repository root. Toggleterm
+    -- is required on first use, so startup does not pay for it.
     local function dotfiles_repo_root()
-      local out = vim.fn.systemlist({ "git", "rev-parse", "--show-toplevel" })
+      local name = vim.api.nvim_buf_get_name(0)
+      local dir = name ~= "" and vim.fn.fnamemodify(name, ":p:h") or vim.fn.getcwd()
+      local out = vim.fn.systemlist({ "git", "-C", dir, "rev-parse", "--show-toplevel" })
       if vim.v.shell_error == 0 and out[1] and out[1] ~= "" then
         return out[1]
       end

@@ -25,8 +25,17 @@ start:
     set -euo pipefail
     home="$(mktemp -d)"
     trap 'rm -rf "$home"' EXIT
+    mkdir -p "$home/.config/nvf"
+    printf 'vim.g.user_layer_loaded = 1\n' >"$home/.config/nvf/user.lua"
+    log="$home/start.log"
     HOME="$home" XDG_CONFIG_HOME="$home/.config" NVIM_FN_USER="$home/.config/nvf" \
-      nix run .#neovim -- --headless -c qall!
+      nix run .#neovim -- --headless \
+      -c 'lua assert(vim.g.user_layer_loaded == 1)' \
+      -c qall! 2>&1 | tee "$log"
+    if grep -qE 'Error detected|E[0-9]+:' "$log"; then
+      echo 'startup errors found' >&2
+      exit 1
+    fi
 
 # Link the minimal portable profile into $HOME without Nix.
 link:
