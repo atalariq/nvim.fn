@@ -1,7 +1,8 @@
 # Installed plugins
 
-Snapshot of `.#neovim-full`. The minimal package (`.#neovim`) carries the same
-set minus the full-profile entries marked below.
+Snapshot of `.#neovim`. The package ships Neovim, the plugins below and the
+treesitter grammars. It ships no language servers, formatters or linters; those
+come from the project (see `docs/tooling.md`).
 
 Regenerate after changing `modules/`:
 
@@ -22,6 +23,11 @@ just plugins
 | [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) | Snippet collection |
 | [dial.nvim](https://github.com/monaqa/dial.nvim) | Increment/decrement with dates, hex, semver |
 | [inc-rename.nvim](https://github.com/smjonas/inc-rename.nvim) | Rename with an in-buffer preview |
+| [lazydev.nvim](https://github.com/folke/lazydev.nvim) | Lua LSP for the Neovim API |
+| [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig) | Server definitions for the PATH-based loader |
+| [nvim-lint](https://github.com/mfussenegger/nvim-lint) | Runs the project's linters |
+| [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) | Highlighting and indent queries |
+| nvim-treesitter-grammars | Parser bundle for the enabled languages |
 | [mini.ai](https://github.com/nvim-mini/mini.ai) | Better `a`/`i` text objects |
 | [mini.align](https://github.com/nvim-mini/mini.align) | Align text interactively |
 | [mini.bracketed](https://github.com/nvim-mini/mini.bracketed) | `]`/`[` motions for buffers, comments, diagnostics |
@@ -35,15 +41,6 @@ just plugins
 | [project.nvim](https://github.com/DrKJeff16/project.nvim) | Project root detection |
 | dotfiles-spell | Local data plugin: `en`/`id` spell files |
 
-Full profile only:
-
-| Plugin | Role |
-|---|---|
-| [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) | Highlighting and indent queries |
-| nvim-treesitter-grammars | Parser bundle for the enabled languages |
-| [nvim-ts-autotag](https://github.com/windwp/nvim-ts-autotag) | Close and rename HTML tags |
-| [nvim-lint](https://github.com/mfussenegger/nvim-lint) | CLI linters for Python and YAML |
-
 ## Lazy-loaded
 
 | Plugin | Role |
@@ -51,10 +48,9 @@ Full profile only:
 | [blink.cmp](https://github.com/Saghen/blink.cmp) | Completion, snippets, signature help |
 | [dropbar.nvim](https://github.com/Bekaboo/dropbar.nvim) | Breadcrumbs in the winbar |
 | [fidget.nvim](https://github.com/j-hui/fidget.nvim) | LSP progress in the corner |
-| [trouble.nvim](https://github.com/folke/trouble.nvim) | Diagnostics, references and symbols panel (full only) |
+| [trouble.nvim](https://github.com/folke/trouble.nvim) | Diagnostics, references and symbols panel |
 | [fzf-lua](https://github.com/ibhagwan/fzf-lua) | Picker |
-| [conform.nvim](https://github.com/stevearc/conform.nvim) | Formatter runner (full only) |
-| [lazydev.nvim](https://github.com/folke/lazydev.nvim) | Lua LSP for the Neovim API (full only) |
+| [conform.nvim](https://github.com/stevearc/conform.nvim) | Runs the project's formatters |
 | [aerial.nvim](https://github.com/stevearc/aerial.nvim) | Code outline |
 | [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) | Hunk signs, blame, inline preview |
 | [nvim-treesitter-context](https://github.com/nvim-treesitter/nvim-treesitter-context) | Keep the enclosing function or block in view |
@@ -68,17 +64,16 @@ Full profile only:
 | [toggleterm.nvim](https://github.com/akinsho/toggleterm.nvim) | Terminal windows |
 | [undotree](https://github.com/mbbill/undotree) | Undo history |
 | [guess-indent.nvim](https://github.com/NMAC427/guess-indent.nvim) | Detect indentation |
-| [img-clip.nvim](https://github.com/HakonHarnes/img-clip.nvim) | Paste images into Markdown and Typst |
+| [img-clip.nvim](https://github.com/HakonHarnes/img-clip.nvim) | Paste images into Markdown |
 | [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) | In-buffer Markdown rendering |
-| [typst-preview.nvim](https://github.com/chomosuke/typst-preview.nvim) | Browser preview for Typst (full only) |
 
 ## Known overlaps
 
-- `plenary-nvim` is the only copy on the packpath. `blink-cmp-git` used to pull
-  a second copy through LuaRocks; it is gone.
 - `gitsigns.nvim` owns inline hunks and blame. Diff review, staging and commit
   happen in `lazygit`, an external CLI opened with `<leader>gg`; it is not a
   plugin and adds nothing to startup.
 - `quicker.nvim` sits on `<leader>xx` and `<leader>xX`; trouble's quickfix
   mappings use `<leader>xq` and `<leader>xl`. Keeping quicker off the bare
   `<leader>x` prefix avoids the 300 ms timeout on every press.
+- `conform.nvim` and `nvim-lint` are runners. They execute whatever the project
+  puts on PATH and skip what is missing.

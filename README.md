@@ -1,14 +1,12 @@
 # nvim.fn
 
-Two profiles, one repository.
+One Nix package and one portable Lua config.
 
-- **nvf (Nix hosts).** `modules/` builds the full editor: language servers,
-  formatters, linters, completion, and Git UI. Its native runtime data lives
-  in `config/nvim-fn/`.
-- **Portable minimal (any machine).** `config/nvim/` is a small Lua profile
-  built from Neovim's own features: native LSP, native completion, bundled
-  treesitter parsers, built-in find/grep/terminal, and `vim.pack` for the one
-  plugin that fills a real gap. No Nix, no plugin-manager framework.
+- **Nix package.** `modules/` builds a single editor: Neovim, the UI plugins
+  and treesitter grammars. It ships no language servers, formatters or
+  linters; those come from the project. The closure is about 500 MiB.
+- **Portable config.** `config/nvim/` is a small Lua profile for machines
+  without Nix, built from Neovim's own features and `vim.pack`.
 
 ## Prerequisites
 
@@ -16,7 +14,7 @@ Two profiles, one repository.
   installer. No Nix, Python, or Node. Most distributions do not ship 0.12 yet;
   the [v0.12.7 release](https://github.com/neovim/neovim/releases/tag/v0.12.7)
   has a portable AppImage.
-- Nix profile: Nix with flakes; `nix develop` (or direnv) supplies `just` and
+- Nix package: Nix with flakes; `nix develop` (or direnv) supplies `just` and
   `nixfmt`.
 
 ## Nix
@@ -28,21 +26,26 @@ Two profiles, one repository.
 }
 ```
 
-The flake exports the editor as a package; it does not export a Home Manager
-module.
-
 ```sh
 nix run github:atalariq/nvim.fn#neovim -- --version
-nix run github:atalariq/nvim.fn#neovim-full
 ```
 
-| Output | Contents |
-|---|---|
-| `neovim` | the kernel without language toolchains |
-| `neovim-full` | the kernel plus LSP servers, formatters and linters |
+The default package uses Nerd Font glyphs. A consumer that does not have one
+can build its own variant:
 
-The kernel lives in `modules/nvf.nix`. The full package also imports
-`modules/langs.nix`; there is no host-selectable language stack.
+```nix
+nvim-fn.lib.${system}.mkEditor { nerdFont = false; }
+```
+
+### Tooling lives in the project
+
+The package carries no LSP server, formatter or linter. At startup,
+`config/nvim-fn/after/plugin/90-lsp-local.lua` enables a server only when its
+binary is on `PATH`, using the definitions from `nvim-lspconfig`. `conform.nvim`
+and `nvim-lint` run whatever the project provides and skip what is missing.
+
+A devshell, mise, container or host can provide the binaries. See
+[`docs/tooling.md`](docs/tooling.md) for the server table and examples.
 
 ### Personal layer
 
@@ -70,13 +73,10 @@ The editor is tuned for small edits and for reading an agent's patch:
 | `<leader>gg` | lazygit at the repository root |
 | `<leader>xx` | quickfix through quicker |
 | `<leader>cr` | rename with an in-buffer preview |
-| `<leader>ld` / `<leader>lr` | trouble diagnostics / references (full) |
+| `<leader>ld` / `<leader>lr` | trouble diagnostics / references |
 
 `<leader>yr` is the one that goes into an agent prompt: it names the file and
 the lines so the agent reads the exact region.
-
-The `neovim` package is 486 MiB. `neovim-full` is 2.0 GiB because it carries
-every language server; `docs/languages.md` ranks what to remove first.
 
 ## Portable minimal
 
@@ -118,11 +118,11 @@ used (`habamax`), so there is no theme dependency.
 
 ```text
 modules/              nvf kernel, options, commands, and mappings
-config/nvim-fn/       nvf runtime: after/ftplugin, queries, snippets
+config/nvim-fn/       nvf runtime: after/ftplugin, queries, snippets, LSP loader
 config/nvim/          portable minimal profile
 config/nvim/nvim-pack-lock.json
 docs/plugins.md       installed plugins and their roles
-docs/languages.md     language packs and what they cost
+docs/tooling.md       how project tooling reaches the editor
 link-manifest.tsv     source -> $HOME map
 scripts/link.sh       symlink installer with dry-run and undo
 ```
@@ -135,7 +135,7 @@ just unlink        # remove only that link
 just test          # installer contract tests
 just check         # same proof as CI: tests, portable check, editor start
 just build         # build the nvf editor
-just plugins       # list the plugins the full editor carries
+just plugins       # list the plugins the editor carries
 ```
 
 ## License
