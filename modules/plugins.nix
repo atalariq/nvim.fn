@@ -33,25 +33,12 @@ let
     dependencies = [ kitehost ];
   };
 
-  # Owner's colorscheme, used only when Stylix is disabled.
-  wana = pkgs.vimUtils.buildVimPlugin {
-    pname = "wana.nvim";
-    version = "0-unstable-2026-11-01";
-    src = pkgs.fetchFromGitHub {
-      owner = "atalariq";
-      repo = "wana.nvim";
-      rev = "892151e35b234ed7d3bbb2fb94569f0082763a74";
-      hash = "sha256-QI7AvJ8EkHLUB0U2xzMY6XnsA9WQPNDm3QCtyq9BAcc=";
-    };
-  };
-
 in
 {
   packages = {
     inherit
       kitehost
       mdkite
-      wana
       ;
   };
 
