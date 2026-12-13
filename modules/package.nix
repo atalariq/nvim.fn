@@ -9,13 +9,11 @@
 }:
 let
   inherit (pkgs) lib;
-  nvfPlugins = import ./plugins.nix { inherit pkgs profile; };
 in
 (nvf.lib.neovimConfiguration {
   inherit pkgs;
   modules = [
     (import ./nvf.nix { inherit runtime nerdFont profile; })
-    nvfPlugins.module
     (import ./runtime-layer.nix { inherit runtime; })
   ]
   ++ lib.optional (profile == "full") ./langs.nix;
