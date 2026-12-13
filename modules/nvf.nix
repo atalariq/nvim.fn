@@ -107,10 +107,7 @@ in
     # Server definitions for the PATH-based loader in
     # config/nvim-fn/after/plugin/90-lsp-local.lua. The package itself ships no
     # language servers.
-    startPlugins = [
-      pkgs.vimPlugins.lazydev-nvim
-      pkgs.vimPlugins.nvim-lspconfig
-    ];
+    startPlugins = [ pkgs.vimPlugins.nvim-lspconfig ];
 
     # Only the binaries the editor itself calls. Language servers, formatters
     # and linters come from the project or the user layer. Clipboard providers
@@ -320,19 +317,25 @@ in
         function(buf)
           local ft = vim.bo[buf].filetype
           local lint = require("lint")
+          local available = {}
           for _, name in ipairs(lint.linters_by_ft[ft] or {}) do
             local linter = lint.linters[name]
             if type(linter) == "function" then
               linter = linter()
             end
             if linter then
-              linter.name = linter.name or name
               local cmd = linter.cmd
+              if type(cmd) == "function" then
+                cmd = cmd()
+              end
               local bin = type(cmd) == "string" and cmd or (type(cmd) == "table" and cmd[1]) or nil
               if bin == nil or vim.fn.executable(bin) == 1 then
-                lint.lint(linter)
+                available[#available + 1] = name
               end
             end
+          end
+          if #available > 0 then
+            lint.try_lint(available)
           end
         end
       '';
@@ -429,6 +432,12 @@ in
     extraPlugins.inc-rename = {
       package = pkgs.vimPlugins.inc-rename-nvim;
       setup = "require('inc_rename').setup({})";
+    };
+
+    # lazydev adds the Neovim Lua API to the project's lua-language-server.
+    extraPlugins.lazydev = {
+      package = pkgs.vimPlugins.lazydev-nvim;
+      setup = "require('lazydev').setup({})";
     };
 
     # Spell dictionaries as a data-only plugin: compiled `.spl` files on the
