@@ -59,6 +59,25 @@ The package is a read-only store path, but it loads `user.lua` from
 The layer loads after the packaged mappings, so `vim.g.mapleader` cannot be
 changed from it; the leader is a build-time value.
 
+### Review loop
+
+The editor is tuned for small edits and for reading an agent's patch:
+
+| Key | Action |
+|---|---|
+| `<leader>yr` | Yank `path:line` (visual: `path:start-end`) |
+| `<leader>yR` | Same, plus the selected lines in a fenced block |
+| `<leader>gg` | lazygit at the repository root |
+| `<leader>xx` | quickfix through quicker |
+| `<leader>cr` | rename with an in-buffer preview |
+| `<leader>ld` / `<leader>lr` | trouble diagnostics / references (full) |
+
+`<leader>yr` is the one that goes into an agent prompt: it names the file and
+the lines so the agent reads the exact region.
+
+The `neovim` package is 486 MiB. `neovim-full` is 5.0 GiB because it carries
+every language server; `docs/languages.md` ranks what to remove first.
+
 ## Portable minimal
 
 ```sh
@@ -103,6 +122,7 @@ config/nvim-fn/       nvf runtime: after/ftplugin, queries, snippets
 config/nvim/          portable minimal profile
 config/nvim/nvim-pack-lock.json
 docs/plugins.md       installed plugins and their roles
+docs/languages.md     language packs and what they cost
 link-manifest.tsv     source -> $HOME map
 scripts/link.sh       symlink installer with dry-run and undo
 ```

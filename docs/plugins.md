@@ -19,9 +19,9 @@ just plugins
 | [plenary.nvim](https://github.com/nvim-lua/plenary.nvim) | Lua utility library |
 | [nui.nvim](https://github.com/MunifTanjim/nui.nvim) | UI components for aerial and which-key |
 | [blink.compat](https://github.com/Saghen/blink.compat) | nvim-cmp source shim for blink.cmp |
-| [blink-cmp-git](https://github.com/Kaiser-Yang/blink-cmp-git) | Git completion source |
 | [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) | Snippet collection |
 | [dial.nvim](https://github.com/monaqa/dial.nvim) | Increment/decrement with dates, hex, semver |
+| [inc-rename.nvim](https://github.com/smjonas/inc-rename.nvim) | Rename with an in-buffer preview |
 | [mini.ai](https://github.com/nvim-mini/mini.ai) | Better `a`/`i` text objects |
 | [mini.align](https://github.com/nvim-mini/mini.align) | Align text interactively |
 | [mini.bracketed](https://github.com/nvim-mini/mini.bracketed) | `]`/`[` motions for buffers, comments, diagnostics |
@@ -49,6 +49,9 @@ Full profile only:
 | Plugin | Role |
 |---|---|
 | [blink.cmp](https://github.com/Saghen/blink.cmp) | Completion, snippets, signature help |
+| [dropbar.nvim](https://github.com/Bekaboo/dropbar.nvim) | Breadcrumbs in the winbar |
+| [fidget.nvim](https://github.com/j-hui/fidget.nvim) | LSP progress in the corner |
+| [trouble.nvim](https://github.com/folke/trouble.nvim) | Diagnostics, references and symbols panel (full only) |
 | [fzf-lua](https://github.com/ibhagwan/fzf-lua) | Picker |
 | [conform.nvim](https://github.com/stevearc/conform.nvim) | Formatter runner (full only) |
 | [lazydev.nvim](https://github.com/folke/lazydev.nvim) | Lua LSP for the Neovim API (full only) |
@@ -71,10 +74,11 @@ Full profile only:
 
 ## Known overlaps
 
-- `plenary-nvim` is the only copy on the packpath. `blink-cmp-git` declares
-  `plenary.nvim` as a LuaRocks dependency; `modules/nvf.nix` drops that entry
-  with `mnw.plugins.startAttrs`, so the nixpkgs package is the one loaded.
+- `plenary-nvim` is the only copy on the packpath. `blink-cmp-git` used to pull
+  a second copy through LuaRocks; it is gone.
 - `gitsigns.nvim` owns inline hunks and blame. Diff review, staging and commit
   happen in `lazygit`, an external CLI opened with `<leader>gg`; it is not a
   plugin and adds nothing to startup.
-- `quicker.nvim` and the quickfix list: quicker is the UI, quickfix is the data.
+- `quicker.nvim` sits on `<leader>xx` and `<leader>xX`; trouble's quickfix
+  mappings use `<leader>xq` and `<leader>xl`. Keeping quicker off the bare
+  `<leader>x` prefix avoids the 300 ms timeout on every press.
