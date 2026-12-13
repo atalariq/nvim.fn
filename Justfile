@@ -26,12 +26,12 @@ unlink:
 
 # Build the nvf editor used on Nix hosts, without activating anything.
 build:
-    nix build .#neovim-full --no-link
+    nix build .#neovim --no-link
 
-# List the plugins the full editor carries.
+# List the plugins the editor carries.
 plugins:
     #!/usr/bin/env bash
     set -euo pipefail
-    pkg=$(nix build .#neovim-full --no-link --print-out-paths)
+    pkg=$(nix build .#neovim --no-link --print-out-paths)
     cfg=$(sed -n "s/.*packpath:prepend('\([^']*\)'.*/\1/p" "$pkg/bin/nvim")
     ls "$cfg"/pack/mnw/start "$cfg"/pack/mnw/opt

@@ -51,17 +51,7 @@ jobs:
           fi
       - name: Build the editor closure for the cache
         if: github.event_name == 'push'
-        run: nix build --no-link .#neovim .#neovim-full
-      - name: Start the full editor
-        if: github.event_name == 'push'
-        run: |
-          set -euo pipefail
-          log="$(mktemp)"
-          nix run .#neovim-full -- --headless -c qall! 2>&1 | tee "$log"
-          if grep -qE 'Error detected|E[0-9]+:' "$log"; then
-            echo 'startup errors found' >&2
-            exit 1
-          fi
+        run: nix build --no-link .#neovim
   # The flake lists aarch64-linux and aarch64-darwin. An x86_64 host can only
   # evaluate those systems, so this job is the proof that they build.
   platforms:
@@ -86,8 +76,8 @@ jobs:
         with:
           name: atalariq
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - name: Build both editors
-        run: nix build --no-link .#neovim .#neovim-full
+      - name: Build the editor
+        run: nix build --no-link .#neovim
       - name: Start the editor
         run: |
           set -euo pipefail
