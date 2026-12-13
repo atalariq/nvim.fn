@@ -54,10 +54,20 @@ in
       local ref = first == last and (rel .. ":" .. first) or (rel .. ":" .. first .. "-" .. last)
       local out = { ref }
       if with_text then
+        local text = vim.api.nvim_buf_get_lines(0, first - 1, last, false)
+        local longest = 0
+        for _, line in ipairs(text) do
+          for run in line:gmatch("`+") do
+            if #run > longest then
+              longest = #run
+            end
+          end
+        end
+        local fence = string.rep("`", math.max(3, longest + 1))
         table.insert(out, "")
-        table.insert(out, "```" .. vim.bo.filetype)
-        vim.list_extend(out, vim.api.nvim_buf_get_lines(0, first - 1, last, false))
-        table.insert(out, "```")
+        table.insert(out, fence .. vim.bo.filetype)
+        vim.list_extend(out, text)
+        table.insert(out, fence)
       end
       local text = table.concat(out, "\n")
       pcall(vim.fn.setreg, "+", text)

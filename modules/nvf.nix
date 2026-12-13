@@ -96,7 +96,7 @@ in
   ];
 
   vim = {
-    # `vim` is a separate server editor on this machine, so the aliases stay off.
+    # A host may install a separate `vim` editor, so the aliases stay off.
     viAlias = false;
     vimAlias = false;
 

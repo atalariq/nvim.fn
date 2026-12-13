@@ -46,7 +46,22 @@ done
   printf 'missing home directory: %s\n' "$home" >&2
   exit 1
 }
+case "$home" in
+  *$'\n'* | */../* | */..)
+    printf 'refusing: HOME must not contain .. or a newline\n' >&2
+    exit 1
+    ;;
+esac
 home_real="$(cd -P -- "$home" && pwd -P)"
+
+if [[ -n ${XDG_CONFIG_HOME:-} ]]; then
+  case "$XDG_CONFIG_HOME" in
+    *$'\n'* | */../* | */..)
+      printf 'refusing: XDG_CONFIG_HOME must not contain .. or a newline\n' >&2
+      exit 1
+      ;;
+  esac
+fi
 
 if [[ -n ${XDG_CONFIG_HOME:-} && $XDG_CONFIG_HOME != /* ]]; then
   printf 'XDG_CONFIG_HOME must be absolute: %s\n' "$XDG_CONFIG_HOME" >&2

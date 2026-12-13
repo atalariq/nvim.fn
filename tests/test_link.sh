@@ -164,6 +164,14 @@ case_rejects_checkout_overlap() {
   teardown
 }
 
+case_rejects_dotdot_xdg() {
+  setup
+  export XDG_CONFIG_HOME="$case_dir/missing/../repo"
+  if run >/dev/null 2>&1; then fail ".. in XDG should fail"; else pass; fi
+  check "no link in the checkout" '[[ ! -e $repo/nvim ]]'
+  teardown
+}
+
 case_rejects_indirect_source_overlap() {
   setup
   mkdir -p "$case_dir/alias"
@@ -222,6 +230,7 @@ case_missing_source_fails
 case_rejects_relative_xdg
 case_rejects_source_overlap
 case_rejects_checkout_overlap
+case_rejects_dotdot_xdg
 case_rejects_indirect_source_overlap
 case_rejects_default_config_escape
 case_undo_without_source

@@ -43,20 +43,7 @@ jobs:
       # as the contract: no Lua errors, no stray Exxx messages. The personal
       # layer is exercised here too, since it is what users will edit most.
       - name: Start the packaged editor
-        run: |
-          set -euo pipefail
-          home="$(mktemp -d)"
-          mkdir -p "$home/.config/nvf"
-          echo 'vim.g.user_layer_loaded = 1' > "$home/.config/nvf/user.lua"
-          log="$(mktemp)"
-          HOME="$home" XDG_CONFIG_HOME="$home/.config" \
-            nix run .#neovim -- --headless \
-            -c 'lua assert(vim.g.user_layer_loaded == 1)' \
-            -c qall! 2>&1 | tee "$log"
-          if grep -qE 'Error detected|E[0-9]+:' "$log"; then
-            echo 'startup errors found' >&2
-            exit 1
-          fi
+        run: ./tests/start-smoke.sh nix run .#neovim --
       - name: Build the editor closure for the cache
         if: github.event_name == 'push'
         run: nix build --no-link .#neovim
@@ -95,14 +82,7 @@ jobs:
       - name: Build the editor
         run: nix build --no-link .#neovim
       - name: Start the editor
-        run: |
-          set -euo pipefail
-          log="$(mktemp)"
-          nix run .#neovim -- --headless -c qall! 2>&1 | tee "$log"
-          if grep -qE 'Error detected|E[0-9]+:' "$log"; then
-            echo 'startup errors found' >&2
-            exit 1
-          fi
+        run: ./tests/start-smoke.sh nix run .#neovim --
       - name: Run the smoke checks
         run: |
           nix build --no-link \

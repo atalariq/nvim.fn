@@ -18,6 +18,15 @@ check("visual yank names the file", reg:find(vim.fn.fnamemodify(file, ":t"), 1, 
 check("visual yank carries the range", reg:find(":1%-2") ~= nil, reg)
 check("visual yank does not double the range", reg:find("'<,'>") == nil, reg)
 
+-- A selected fence must not close the block early.
+local fence_file = vim.fn.tempname() .. ".md"
+vim.fn.writefile({ "```", "inside" }, fence_file)
+vim.cmd.edit(fence_file)
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+vim.cmd("1,2YankRefText")
+local fenced = vim.fn.getreg('"')
+check("fence grows past backticks", fenced:find("````", 1, true) ~= nil, fenced)
+
 local cmds = vim.api.nvim_get_commands({})
 for _, name in ipairs({ "YankRef", "YankRefText", "UserConfig", "Lazygit" }) do
   check(":" .. name .. " exists", cmds[name] ~= nil)

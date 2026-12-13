@@ -32,8 +32,8 @@ and their binaries:
 | `zls` | `zls` |
 
 A server is enabled only when its binary is on `PATH`. `vtsls` wins over
-`ts_ls`, and `basedpyright` wins over `pyright`, so two servers never attach to
-the same filetype. The definitions themselves come from `nvim-lspconfig`.
+`ts_ls` and `basedpyright` wins over `pyright`; other servers attach by
+filetype. The definitions themselves come from `nvim-lspconfig`.
 
 To add a server, add a row to that table and make sure `nvim-lspconfig` knows
 the name. To override one, put a file in `~/.config/nvf/lsp/<name>.lua`; Neovim

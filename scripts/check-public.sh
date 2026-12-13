@@ -21,7 +21,12 @@ for pattern in "${patterns[@]}"; do
     printf 'public check: rule %d could not scan\n' "$index" >&2
     status=1
   elif [[ -n $matches ]]; then
-    printf 'public check: rule %d matched in:\n%s\n' "$index" "$matches" >&2
+    if [[ -n ${CI:-} ]]; then
+      count=$(printf '%s\n' "$matches" | wc -l | tr -d ' ')
+      printf 'public check: rule %d matched in %d file(s)\n' "$index" "$count" >&2
+    else
+      printf 'public check: rule %d matched in:\n%s\n' "$index" "$matches" >&2
+    fi
     status=1
   fi
 done

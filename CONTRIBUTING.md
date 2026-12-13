@@ -9,4 +9,4 @@ checks, and starts the editor in a throwaway home.
   project tooling reaches the editor through `PATH` (see `docs/tooling.md`).
 - Personal changes belong in `~/.config/nvf/user.lua`, not in the repository.
 - Commit messages: one intent per commit, present tense, explain why.
-- The installer is deliberately one destination. Do not add a manifest back.
+- The installer has one destination; keep it that way.
