@@ -128,6 +128,9 @@ config/nvim/          portable minimal profile
 config/nvim/nvim-pack-lock.json
 docs/plugins.md       installed plugins and their roles
 docs/tooling.md       how project tooling reaches the editor
+docs/keymaps.md       keymap reference
+CHANGELOG.md          what changed
+CONTRIBUTING.md       how to run the checks
 scripts/link.sh       symlink installer with dry-run and undo
 ```
 

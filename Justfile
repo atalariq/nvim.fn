@@ -14,6 +14,7 @@ test:
 # Same proof as CI: evaluate, run the portable and editor smoke checks, start.
 check: test
     nix flake check --no-build --no-update-lock-file --no-write-lock-file
+    nix fmt -- --check flake.nix modules
     nix build --no-link .#checks.{{system}}.portable
     nix build --no-link .#checks.{{system}}.editor-smoke
     @just start

@@ -21,8 +21,9 @@ done
 if ! command -v gitleaks >/dev/null 2>&1; then
   printf 'public check: gitleaks is required\n' >&2
   status=1
-elif ! gitleaks dir . --config .gitleaks.toml --redact --no-banner; then
-  status=1
+else
+  gitleaks dir . --config .gitleaks.toml --redact --no-banner || status=1
+  gitleaks git . --config .gitleaks.toml --redact --no-banner || status=1
 fi
 [ -f LICENSE ] || { printf 'public check: LICENSE is missing\n' >&2; status=1; }
 [ "$status" -eq 0 ] && printf 'public check: clean\n'

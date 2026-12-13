@@ -35,7 +35,6 @@ in
       "<leader>fr" = fzf "resume" "Resume search";
       "<leader>fp" = fzf "builtin" "Search pickers";
       "<leader>ft" = fzf "tags_live_grep" "Tags";
-      "<leader>fz" = fzf "zoxide" "Zoxide";
       "<leader>fd" = fzf "diagnostics_document" "Document diagnostics";
       "<leader>fD" = fzf "diagnostics_workspace" "Workspace diagnostics";
       "<leader>fq" = fzf "quickfix" "Quickfix";

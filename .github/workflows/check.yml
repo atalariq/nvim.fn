@@ -9,8 +9,12 @@ jobs:
   flake:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: cachix/install-nix-action@v31
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # cachix/install-nix-action v31
+      - uses: >-
+          cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
@@ -20,7 +24,9 @@ jobs:
       # Pull requests from forks have no token; they still run the checks.
       - name: Push to the editor cache
         if: github.event_name == 'push'
-        uses: cachix/cachix-action@v15
+        # cachix/cachix-action v15
+        uses: >-
+            cachix/cachix-action@ad2ddac53f961de1989924296a1f236fcfbaa4fc
         with:
           name: atalariq
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
@@ -66,15 +72,21 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
-      - uses: cachix/install-nix-action@v31
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # cachix/install-nix-action v31
+      - uses: >-
+          cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
             accept-flake-config = true
       - name: Push to the editor cache
         if: github.event_name == 'push'
-        uses: cachix/cachix-action@v15
+        # cachix/cachix-action v15
+        uses: >-
+            cachix/cachix-action@ad2ddac53f961de1989924296a1f236fcfbaa4fc
         with:
           name: atalariq
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
@@ -92,8 +104,13 @@ jobs:
   public:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: cachix/install-nix-action@v31
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # cachix/install-nix-action v31
+      - uses: >-
+          cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
