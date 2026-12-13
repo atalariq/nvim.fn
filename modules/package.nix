@@ -5,16 +5,11 @@
   # a live path so after/ftplugin, queries and snippets stay editable.
   runtime ? ../config/nvim-fn,
   nerdFont ? false,
-  profile ? "minimal",
 }:
-let
-  inherit (pkgs) lib;
-in
 (nvf.lib.neovimConfiguration {
   inherit pkgs;
   modules = [
-    (import ./nvf.nix { inherit runtime nerdFont profile; })
+    (import ./nvf.nix { inherit runtime nerdFont; })
     (import ./runtime-layer.nix { inherit runtime; })
-  ]
-  ++ lib.optional (profile == "full") ./langs.nix;
+  ];
 }).neovim

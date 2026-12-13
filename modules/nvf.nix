@@ -10,15 +10,10 @@
 {
   runtime,
   nerdFont ? true,
-  # "full" adds language servers, formatters and linters. "minimal" keeps the
-  # editor self-contained: no toolchain beyond git/rg/fd/fzf, so it runs on any
-  # host that only has Nix (`nix run .#neovim`).
-  profile ? "full",
 }:
 { pkgs, lib, ... }:
 let
   inherit (lib.generators) mkLuaInline;
-  isFull = profile == "full";
 
   renderMarkdownOpts =
     lib.recursiveUpdate
@@ -95,7 +90,7 @@ let
 in
 {
   imports = [
-    (import ./core.nix { inherit nerdFont isFull; })
+    (import ./core.nix { inherit nerdFont; })
     ./maps.nix
     ./commands.nix
   ];
@@ -105,34 +100,30 @@ in
     viAlias = false;
     vimAlias = false;
 
-    # UI that needs no language toolchain, so both profiles get it.
+    # Breadcrumbs and LSP progress. Both are UI only; no toolchain.
     ui.dropbar-nvim.enable = true;
     visuals.fidget-nvim.enable = true;
 
-    # Tools the config shells out to: fzf-lua needs rg/fd/fzf, gitsigns needs
-    # git, image and markdown helpers need curl/gzip. Minimal keeps only the
-    # portable four; every other binary is a language-toolchain dependency.
-    extraPackages =
-      with pkgs;
-      [
-        git
-        ripgrep
-        fd
-        fzf
-        lazygit
-      ]
-      ++ lib.optionals isFull [
-        curl
-        gzip
-        yamllint
-        ruff
-        zoxide
-      ]
-      ++ lib.optionals (isFull && pkgs.stdenv.hostPlatform.isLinux) [
-        wl-clipboard
-      ];
+    # Server definitions for the PATH-based loader in
+    # config/nvim-fn/after/plugin/90-lsp-local.lua. The package itself ships no
+    # language servers.
+    startPlugins = [
+      pkgs.vimPlugins.lazydev-nvim
+      pkgs.vimPlugins.nvim-lspconfig
+    ];
 
-    lsp = lib.mkIf isFull {
+    # Only the binaries the editor itself calls. Language servers, formatters
+    # and linters come from the project or the user layer. Clipboard providers
+    # (wl-clipboard, pbcopy) belong to the host.
+    extraPackages = with pkgs; [
+      git
+      ripgrep
+      fd
+      fzf
+      lazygit
+    ];
+
+    lsp = {
       enable = true;
       # Conform formats every save and falls back to LSP when no formatter is
       # configured. <leader>ltf toggles it per buffer; :FormatToggle flips the
@@ -145,52 +136,10 @@ in
       };
       inlayHints.enable = false; # idempotent per-buffer branch lives in core.nix
       trouble.enable = true;
-      presets = {
-        emmet-ls.enable = true;
-        tailwindcss-language-server.enable = true;
-      };
     };
 
-    languages = lib.mkMerge [
-      {
-        enableTreesitter = true;
-        enableFormat = isFull;
-        enableExtraDiagnostics = isFull;
-      }
-      (lib.mkIf isFull {
-        nix = {
-          enable = true;
-          lsp.servers = [ "nixd" ];
-          format.type = [ "nixfmt" ];
-        };
-        lua = {
-          enable = true;
-          extraDiagnostics.types = [ "selene" ];
-          extensions.lazydev.enable = true;
-        };
-        html.enable = true;
-        css.enable = true;
-        markdown = {
-          enable = true;
-          format.type = [ "rumdl" ];
-          extraDiagnostics.types = [ "rumdl" ];
-        };
-        typst.enable = true;
-        tex.enable = true;
-        bash.enable = true;
-        zsh.enable = true;
-        json.enable = true;
-        yaml.enable = true;
-        toml = {
-          enable = true;
-          lsp.servers = [ "tombi" ];
-          format.type = [ "tombi" ];
-          extraDiagnostics.types = [ "tombi" ];
-        };
-      })
-    ];
-
     treesitter = {
+      enable = true;
       # Legacy nvim-ts-autotag parity for html.
       autotagHtml = true;
       # Native async treesitter folding (0.11+; this pin is 0.12).
@@ -204,24 +153,29 @@ in
         };
       };
       # KDL is injected from #USAGE comments by the live after/queries tree.
-      # Minimal adds the light, LSP-free parsers so a fresh host still gets
-      # highlighting for the formats this repository is written in.
+      # The rest are the grammars this configuration edits or reviews.
       grammars = [
         pkgs.tree-sitter-grammars.tree-sitter-kdl
       ]
-      ++ lib.optionals (!isFull) (
-        with pkgs.vimPlugins.nvim-treesitter.grammarPlugins;
-        [
-          markdown
-          markdown_inline
-          json
-          yaml
-          toml
-          bash
-          nix
-          typst
-        ]
-      );
+      ++ (with pkgs.vimPlugins.nvim-treesitter.grammarPlugins; [
+        bash
+        css
+        html
+        javascript
+        json
+        lua
+        markdown
+        markdown_inline
+        nix
+        python
+        query
+        rust
+        toml
+        tsx
+        typescript
+        vim
+        yaml
+      ]);
     };
 
     autocomplete.blink-cmp = {
@@ -257,30 +211,22 @@ in
         };
         signature.enabled = true;
         sources = {
-          # lazydev and LSP only exist in the full profile; minimal still gets
-          # path, snippet and buffer completion without any toolchain.
-          default = lib.mkForce (
-            lib.optionals isFull [
-              "lazydev"
-              "lsp"
-            ]
-            ++ [
-              "path"
-              "snippets"
-              "buffer"
-            ]
-          );
+          default = lib.mkForce [
+            "lazydev"
+            "lsp"
+            "path"
+            "snippets"
+            "buffer"
+          ];
           providers = {
-            snippets.opts = {
-              friendly_snippets = true;
-              search_paths = [ "${runtime}/snippets" ];
-            };
-          }
-          // lib.optionalAttrs isFull {
             lazydev = {
               name = "LazyDev";
               module = "lazydev.integrations.blink";
               score_offset = 100;
+            };
+            snippets.opts = {
+              friendly_snippets = true;
+              search_paths = [ "${runtime}/snippets" ];
             };
           };
         };
@@ -315,8 +261,26 @@ in
       setupOpts.nerd_font = nerdFont;
     };
     binds.whichKey.enable = true;
-    formatter.conform-nvim = lib.mkIf isFull {
+    formatter.conform-nvim = {
       enable = true;
+      setupOpts.formatters_by_ft = {
+        bash = [ "shfmt" ];
+        css = [ "prettier" ];
+        html = [ "prettier" ];
+        javascript = [ "prettier" ];
+        javascriptreact = [ "prettier" ];
+        json = [ "prettier" ];
+        lua = [ "stylua" ];
+        markdown = [ "prettier" ];
+        nix = [ "nixfmt" ];
+        python = [ "ruff_format" ];
+        rust = [ "rustfmt" ];
+        sh = [ "shfmt" ];
+        toml = [ "tombi" ];
+        typescript = [ "prettier" ];
+        typescriptreact = [ "prettier" ];
+        yaml = [ "prettier" ];
+      };
       # nvf's presets predate the current CLI flags: nixfmt now needs an
       # explicit stdin marker, and tombi renamed --stdin-filepath to
       # --stdin-filename. Force the corrected argument lists so conform stops
@@ -337,12 +301,41 @@ in
         ];
       };
     };
-    diagnostics.nvim-lint = lib.mkIf isFull {
+    diagnostics.nvim-lint = {
       enable = true;
       linters_by_ft = {
+        bash = [ "shellcheck" ];
+        javascript = [ "eslint" ];
+        javascriptreact = [ "eslint" ];
+        lua = [ "selene" ];
         python = [ "ruff" ];
+        sh = [ "shellcheck" ];
+        typescript = [ "eslint" ];
+        typescriptreact = [ "eslint" ];
         yaml = [ "yamllint" ];
       };
+      # nvim-lint runs every configured linter; skip the ones the project does
+      # not provide instead of failing on save.
+      lint_function = mkLuaInline ''
+        function(buf)
+          local ft = vim.bo[buf].filetype
+          local lint = require("lint")
+          for _, name in ipairs(lint.linters_by_ft[ft] or {}) do
+            local linter = lint.linters[name]
+            if type(linter) == "function" then
+              linter = linter()
+            end
+            if linter then
+              linter.name = linter.name or name
+              local cmd = linter.cmd
+              local bin = type(cmd) == "string" and cmd or (type(cmd) == "table" and cmd[1]) or nil
+              if bin == nil or vim.fn.executable(bin) == 1 then
+                lint.lint(linter)
+              end
+            end
+          end
+        end
+      '';
       linters.selene.args = [
         "--config"
         "${runtime}/selene.toml"

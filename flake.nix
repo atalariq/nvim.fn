@@ -60,12 +60,14 @@
     in
     {
       packages = forAllSystems (system: {
-        default = mkEditor system { };
-        neovim = mkEditor system { };
-        neovim-full = mkEditor system {
-          profile = "full";
-          nerdFont = true;
-        };
+        default = mkEditor system { nerdFont = true; };
+        neovim = mkEditor system { nerdFont = true; };
+      });
+
+      # Consumers that want a different glyph setting can build their own
+      # variant without forking the flake.
+      lib = forAllSystems (system: {
+        mkEditor = args: mkEditor system args;
       });
 
       formatter = forAllSystems (system: (pkgsFor system).nixfmt);
@@ -93,7 +95,7 @@
         in
         {
           # nvf builds the editor used on Nix hosts.
-          editor = self.packages.${system}.neovim-full;
+          editor = self.packages.${system}.neovim;
 
           # The portable profile must start headless with no plugins and no
           # network: core options, keymaps, native LSP wiring and autocmds.
