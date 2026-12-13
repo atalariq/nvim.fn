@@ -147,6 +147,21 @@ while IFS=$'\t' read -r src dst extra || [[ -n ${src:-} ]]; do
   dst_paths+=("$dst_abs")
 done <"$manifest"
 
+# Lexical nesting is still a conflict: undo can remove a parent before a
+# child, and dry-run must match what the real run can do.
+for i in "${!dst_paths[@]}"; do
+  for j in "${!dst_paths[@]}"; do
+    ((i < j)) || continue
+    a="${dst_paths[i]}"
+    b="${dst_paths[j]}"
+    if [[ $a == "$b" ]]; then
+      conflicts+=("duplicate destination: ${a#"$target_abs"/}")
+    elif [[ $a == "$b"/* || $b == "$a"/* ]]; then
+      conflicts+=("nested destinations: ${a#"$target_abs"/} and ${b#"$target_abs"/}")
+    fi
+  done
+done
+
 resolved_paths=()
 for dst_abs in "${dst_paths[@]}"; do
   resolved_paths+=("$(resolved_path "$dst_abs")")
@@ -250,11 +265,15 @@ for i in "${!action_kinds[@]}"; do
   case "$kind" in
     ok) printf 'ok       %s\n' "$rel" ;;
     link)
+      if [[ -e $dst_abs || -L $dst_abs ]]; then
+        printf 'refusing %s: destination appeared after planning\n' "$rel" >&2
+        exit 2
+      fi
       if ((dry_run)); then
         printf 'link     %s\n' "$rel"
       else
         mkdir -p "$(dirname "$dst_abs")"
-        ln -s -- "$src_abs" "$dst_abs"
+        ln -sn -- "$src_abs" "$dst_abs"
         printf 'linked   %s\n' "$rel"
       fi
       ;;
@@ -263,7 +282,7 @@ for i in "${!action_kinds[@]}"; do
         printf 'takeover %s\n' "$rel"
       else
         rm -- "$dst_abs"
-        ln -s -- "$src_abs" "$dst_abs"
+        ln -sn -- "$src_abs" "$dst_abs"
         printf 'takeover %s\n' "$rel"
       fi
       ;;
@@ -271,8 +290,15 @@ for i in "${!action_kinds[@]}"; do
       if ((dry_run)); then
         printf 'backup   %s (move aside, then link)\n' "$rel"
       else
-        mv -- "$dst_abs" "$dst_abs.pre-link.$(date -u +%Y%m%dT%H%M%SZ)"
-        ln -s -- "$src_abs" "$dst_abs"
+        stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+        backup="$dst_abs.pre-link.$stamp"
+        n=1
+        while [[ -e $backup || -L $backup ]]; do
+          n=$((n + 1))
+          backup="$dst_abs.pre-link.$stamp.$n"
+        done
+        mv -n -- "$dst_abs" "$backup"
+        ln -sn -- "$src_abs" "$dst_abs"
         printf 'backed up and linked %s\n' "$rel"
       fi
       ;;
