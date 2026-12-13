@@ -199,6 +199,14 @@ in
       autotagHtml = true;
       # Native async treesitter folding (0.11+; this pin is 0.12).
       fold = true;
+      # Keep the enclosing function or block visible while scrolling.
+      context = {
+        enable = true;
+        setupOpts = {
+          max_lines = 3;
+          multiline_threshold = 20;
+        };
+      };
       # KDL is injected from #USAGE comments by the live after/queries tree.
       # Minimal adds the light, LSP-free parsers so a fresh host still gets
       # highlighting for the formats this repository is written in.
