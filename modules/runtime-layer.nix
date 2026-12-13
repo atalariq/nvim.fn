@@ -1,6 +1,8 @@
 # The live tree is native Neovim data: after/ftplugin overrides, after/queries,
 # snippets and editor tool config. Editor behavior (options, maps, autocmds,
-# plugins) is declared in Nix; changing that requires a rebuild.
+# plugins) is declared in Nix; changing that requires a rebuild. Personal
+# changes go through after/plugin/00-user.lua, which loads a file the user owns
+# from $NVIM_FN_USER or ~/.config/nvf.
 #
 # Curried like the other kernel modules: the outer argument is ours, the inner
 # one is supplied by nvf's module system.

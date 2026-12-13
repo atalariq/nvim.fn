@@ -42,6 +42,21 @@ nix run github:atalariq/nvim.fn#neovim-full
 The kernel lives in `modules/nvf.nix`. The full package also imports
 `modules/langs.nix`; there is no host-selectable language stack.
 
+### Personal layer
+
+The package is a read-only store path, but it loads `user.lua` from
+`$NVIM_FN_USER` (default: `~/.config/nvf`, because the wrapper sets
+`NVIM_APPNAME=nvf`) after the Nix config. Options, extra keymaps, autocmds and
+`vim.pack` plugins written there take effect on the next start with no rebuild.
+
+```vim
+:UserConfig        " open user.lua, creating it on first use
+:UserConfigReload  " re-run it in the current session
+```
+
+The layer loads after the packaged mappings, so `vim.g.mapleader` cannot be
+changed from it; the leader is a build-time value.
+
 ## Portable minimal
 
 Requires Neovim 0.12 or newer.
