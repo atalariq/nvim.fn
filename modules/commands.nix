@@ -13,29 +13,9 @@ in
       return string.match(name, ".*mise.*%.toml$") ~= nil
     end, { force = true, all = false })
 
-    -- Run git in a floating terminal at the repository root. The toggleterm
-    -- module is loaded lazily on first use.
-    local function dotfiles_repo_root()
-      local out = vim.fn.systemlist({ "git", "rev-parse", "--show-toplevel" })
-      if vim.v.shell_error == 0 and out[1] and out[1] ~= "" then
-        return out[1]
-      end
-      return vim.fn.getcwd()
-    end
-
-    local function dotfiles_terminal(cmd)
-      local Terminal = require("toggleterm.terminal").Terminal
-      Terminal:new({
-        cmd = cmd,
-        dir = dotfiles_repo_root(),
-        direction = "float",
-        hidden = true,
-      }):toggle()
-    end
-
-    vim.api.nvim_create_user_command("Git", function(args)
-      dotfiles_terminal("git " .. table.concat(args.fargs, " "))
-    end, { nargs = "*", desc = "Run git at the repository root" })
+    -- `:Git` belongs to vim-fugitive. A local command with the same name is
+    -- loaded first and then overwritten by the plugin, so it would be dead
+    -- code; git-in-a-terminal uses the ToggleTerm mappings instead.
 
     vim.api.nvim_create_user_command("FormatToggle", function()
       vim.g.nvf_format_save = not vim.g.nvf_format_save
