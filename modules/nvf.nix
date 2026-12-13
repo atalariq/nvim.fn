@@ -127,7 +127,6 @@ in
         yamllint
         ruff
         zoxide
-        fish
       ]
       ++ lib.optionals (isFull && pkgs.stdenv.hostPlatform.isLinux) [
         wl-clipboard
@@ -178,7 +177,6 @@ in
         };
         typst.enable = true;
         tex.enable = true;
-        fish.enable = true;
         bash.enable = true;
         zsh.enable = true;
         json.enable = true;
@@ -220,7 +218,6 @@ in
           yaml
           toml
           bash
-          fish
           nix
           typst
         ]
@@ -343,7 +340,6 @@ in
     diagnostics.nvim-lint = lib.mkIf isFull {
       enable = true;
       linters_by_ft = {
-        fish = [ "fish" ];
         python = [ "ruff" ];
         yaml = [ "yamllint" ];
       };

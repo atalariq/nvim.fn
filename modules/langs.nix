@@ -1,6 +1,22 @@
+{ pkgs, ... }:
 {
   vim = {
-    lsp.presets.vtsls.enable = true;
+    # The vtsls preset also registers the Vue TypeScript plugin, which pulls
+    # vue-language-server. Vue is not part of this configuration, so the
+    # server is declared directly without it.
+    lsp.servers.vtsls = {
+      enable = true;
+      cmd = [
+        "${pkgs.vtsls}/bin/vtsls"
+        "--stdio"
+      ];
+      root_markers = [
+        ".git"
+        "tsconfig.json"
+        "package.json"
+      ];
+      capabilities.semanticTokensProvider = false;
+    };
 
     languages = {
       typescript = {
@@ -14,22 +30,11 @@
       python = {
         enable = true;
         format.type = [ "ruff" ];
-      };
-      go = {
-        enable = true;
-        format = {
-          enable = true;
-          type = [
-            "goimports"
-            "gofumpt"
-          ];
-        };
+        # mypy and diff-cover were the extra diagnostics; basedpyright and
+        # ruff already report what a review needs.
+        extraDiagnostics.enable = false;
       };
       rust.enable = true;
-      clang.enable = true;
-      php.enable = true;
-      vue.enable = true;
-      sql.enable = true;
     };
   };
 }
