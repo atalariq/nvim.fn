@@ -169,6 +169,30 @@ case_rejects_parent_symlink_with_existing_config() {
   teardown
 }
 
+case_rejects_resolved_nested_destinations() {
+  # One manifest action can change where a later destination resolves; the
+  # preflight must compare resolved parents, not just lexical paths.
+  setup
+  mkdir -p "$home/primary"
+  ln -s "$home/primary" "$home/alias"
+  printf 'config/app\tprimary\nconfig/app/sub\talias/child\n' >"$repo/link-manifest.tsv"
+  if run >/dev/null 2>"$case_dir/err"; then fail "resolved nested destinations should fail"; else pass; fi
+  check "resolved nested message" 'grep -q "nested destinations" "$case_dir/err"'
+  check "primary untouched" '[[ -d $home/primary && ! -L $home/primary ]]'
+  check "child not created" '[[ ! -e $home/primary/child ]]'
+  teardown
+}
+
+case_destination_with_pipe() {
+  setup
+  printf 'config/app\t.config/app|test\n' >"$repo/link-manifest.tsv"
+  run >/dev/null
+  check "pipe destination links" '[[ -L "$home/.config/app|test" ]]'
+  run --undo >/dev/null
+  check "pipe destination unlinks" '[[ ! -e "$home/.config/app|test" ]]'
+  teardown
+}
+
 case_missing_source_fails() {
   setup
   printf 'config/missing\t.config/missing\n' >"$repo/link-manifest.tsv"
@@ -205,6 +229,8 @@ case_dry_run_changes_nothing
 case_rejects_nested_and_duplicate
 case_rejects_parent_symlink_escape
 case_rejects_parent_symlink_with_existing_config
+case_rejects_resolved_nested_destinations
+case_destination_with_pipe
 case_missing_source_fails
 case_rejects_escaping_destination
 case_spaces_in_paths

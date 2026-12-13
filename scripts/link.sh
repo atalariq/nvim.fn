@@ -96,10 +96,33 @@ external_parent() {
   [[ $real != "$target_real" && $real != "$target_real"/* ]]
 }
 
+# Resolve a destination through every existing parent symlink, so two manifest
+# entries that meet through a link are compared as one path.
+resolved_path() {
+  local p="$1" dir base real
+  dir="$(dirname -- "$p")"
+  base="$(basename -- "$p")"
+  while [[ ! -e $dir && ! -L $dir ]]; do
+    base="$(basename -- "$dir")/$base"
+    dir="$(dirname -- "$dir")"
+    [[ $dir != "/" ]] || break
+  done
+  real="$(cd -P -- "$dir" 2>/dev/null && pwd -P)" || real="$dir"
+  printf '%s/%s' "$real" "$base"
+}
+
 src_paths=()
 dst_paths=()
-actions=()
+action_kinds=()
+action_rels=()
+action_srcs=()
 conflicts=()
+
+add_action() {
+  action_kinds+=("$1")
+  action_rels+=("$2")
+  action_srcs+=("$3")
+}
 
 while IFS=$'\t' read -r src dst extra || [[ -n ${src:-} ]]; do
   src="${src%$'\r'}"
@@ -124,15 +147,24 @@ while IFS=$'\t' read -r src dst extra || [[ -n ${src:-} ]]; do
   dst_paths+=("$dst_abs")
 done <"$manifest"
 
-for i in "${!dst_paths[@]}"; do
-  for j in "${!dst_paths[@]}"; do
+resolved_paths=()
+for dst_abs in "${dst_paths[@]}"; do
+  resolved_paths+=("$(resolved_path "$dst_abs")")
+done
+
+for i in "${!resolved_paths[@]}"; do
+  r="${resolved_paths[i]}"
+  if ((!allow_external_parents)) && [[ $r != "$target_real" && $r != "$target_real"/* ]]; then
+    conflicts+=("destination resolves outside the target: ${dst_paths[i]#"$target_abs"/}")
+  fi
+  for j in "${!resolved_paths[@]}"; do
     ((i < j)) || continue
-    a="${dst_paths[i]}"
-    b="${dst_paths[j]}"
+    a="${resolved_paths[i]}"
+    b="${resolved_paths[j]}"
     if [[ $a == "$b" ]]; then
-      conflicts+=("duplicate destination: ${a#"$target_abs"/}")
+      conflicts+=("duplicate destination: ${dst_paths[i]#"$target_abs"/}")
     elif [[ $a == "$b"/* || $b == "$a"/* ]]; then
-      conflicts+=("nested destinations: ${a#"$target_abs"/} and ${b#"$target_abs"/}")
+      conflicts+=("nested destinations: ${dst_paths[i]#"$target_abs"/} and ${dst_paths[j]#"$target_abs"/}")
     fi
   done
 done
@@ -157,19 +189,19 @@ if [[ $mode == link ]]; then
     if [[ -L $dst_abs ]]; then
       current="$(readlink -- "$dst_abs")"
       if [[ $current == "$src_abs" ]]; then
-        actions+=("ok|$rel|$src_abs")
+        add_action ok "$rel" "$src_abs"
       elif [[ ! -e $dst_abs || $current == /nix/store/* ]]; then
-        actions+=("takeover|$rel|$src_abs")
+        add_action takeover "$rel" "$src_abs"
       else
         conflicts+=("occupied by another symlink: $rel -> $current")
       fi
       continue
     fi
     if [[ -e $dst_abs ]]; then
-      actions+=("backup|$rel|$src_abs")
+      add_action backup "$rel" "$src_abs"
       continue
     fi
-    actions+=("link|$rel|$src_abs")
+    add_action link "$rel" "$src_abs"
   done
 else
   for i in "${!dst_paths[@]}"; do
@@ -181,9 +213,9 @@ else
       continue
     fi
     if [[ -L $dst_abs && "$(readlink -- "$dst_abs")" == "$src_abs" ]]; then
-      actions+=("remove|$rel|$src_abs")
+      add_action remove "$rel" "$src_abs"
     elif [[ -e $dst_abs || -L $dst_abs ]]; then
-      actions+=("keep|$rel|$src_abs")
+      add_action keep "$rel" "$src_abs"
     fi
   done
 fi
@@ -194,14 +226,27 @@ if ((${#conflicts[@]})); then
   exit 2
 fi
 
-if ((${#actions[@]} == 0)); then
+if ((${#action_kinds[@]} == 0)); then
   printf 'nothing to do in %s\n' "$target_abs"
   exit 0
 fi
 
-for action in "${actions[@]}"; do
-  IFS='|' read -r kind rel src_abs <<<"$action"
+for i in "${!action_kinds[@]}"; do
+  kind="${action_kinds[i]}"
+  rel="${action_rels[i]}"
+  src_abs="${action_srcs[i]}"
   dst_abs="$target_abs/$rel"
+
+  # An earlier action can change where this destination resolves.
+  case "$kind" in
+    link | takeover | backup | remove)
+      if ((!allow_external_parents)) && external_parent "$(dirname "$dst_abs")"; then
+        printf 'refusing %s: its parent now resolves outside the target\n' "$rel" >&2
+        exit 2
+      fi
+      ;;
+  esac
+
   case "$kind" in
     ok) printf 'ok       %s\n' "$rel" ;;
     link)
