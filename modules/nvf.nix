@@ -100,6 +100,10 @@ in
     ./commands.nix
   ];
 
+  # blink-cmp-git's LuaRocks dependency pulls plenary.nvim while nvf already
+  # starts the nixpkgs plenary-nvim; drop the second copy.
+  mnw.plugins.startAttrs."plenary.nvim" = lib.mkForce null;
+
   vim = {
     # `vim` is a separate server editor on this machine, so the aliases stay off.
     viAlias = false;
