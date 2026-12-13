@@ -75,7 +75,7 @@ The editor is tuned for small edits and for reading an agent's patch:
 `<leader>yr` is the one that goes into an agent prompt: it names the file and
 the lines so the agent reads the exact region.
 
-The `neovim` package is 486 MiB. `neovim-full` is 5.0 GiB because it carries
+The `neovim` package is 486 MiB. `neovim-full` is 2.0 GiB because it carries
 every language server; `docs/languages.md` ranks what to remove first.
 
 ## Portable minimal

@@ -42,7 +42,7 @@ Full profile only:
 | [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter) | Highlighting and indent queries |
 | nvim-treesitter-grammars | Parser bundle for the enabled languages |
 | [nvim-ts-autotag](https://github.com/windwp/nvim-ts-autotag) | Close and rename HTML tags |
-| [nvim-lint](https://github.com/mfussenegger/nvim-lint) | CLI linters for fish and yaml |
+| [nvim-lint](https://github.com/mfussenegger/nvim-lint) | CLI linters for Python and YAML |
 
 ## Lazy-loaded
 
