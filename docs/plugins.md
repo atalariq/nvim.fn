@@ -6,9 +6,7 @@ set minus the full-profile entries marked below.
 Regenerate after changing `modules/`:
 
 ```sh
-pkg=$(nix build .#neovim-full --no-link --print-out-paths)
-cfg=$(sed -n "s/.*packpath:prepend('\([^']*\)'.*/\1/p" "$pkg/bin/nvim")
-ls "$cfg"/pack/mnw/start "$cfg"/pack/mnw/opt
+just plugins
 ```
 
 ## Started at launch
@@ -35,7 +33,6 @@ ls "$cfg"/pack/mnw/start "$cfg"/pack/mnw/opt
 | [mini.surround](https://github.com/nvim-mini/mini.surround) | `sa`/`sd`/`sr` surround |
 | [mini.tabline](https://github.com/nvim-mini/mini.tabline) | Tabline |
 | [project.nvim](https://github.com/DrKJeff16/project.nvim) | Project root detection |
-| [vim-fugitive](https://github.com/tpope/vim-fugitive) | `:Git` and the index UI |
 | dotfiles-spell | Local data plugin: `en`/`id` spell files |
 
 Full profile only:
@@ -46,7 +43,6 @@ Full profile only:
 | nvim-treesitter-grammars | Parser bundle for the enabled languages |
 | [nvim-ts-autotag](https://github.com/windwp/nvim-ts-autotag) | Close and rename HTML tags |
 | [nvim-lint](https://github.com/mfussenegger/nvim-lint) | CLI linters for fish and yaml |
-| [kitehost.nvim](https://github.com/selimacerbas/kitehost.nvim) | HTTP server used by mdkite |
 
 ## Lazy-loaded
 
@@ -58,7 +54,7 @@ Full profile only:
 | [lazydev.nvim](https://github.com/folke/lazydev.nvim) | Lua LSP for the Neovim API (full only) |
 | [aerial.nvim](https://github.com/stevearc/aerial.nvim) | Code outline |
 | [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) | Hunk signs, blame, inline preview |
-| [hunk.nvim](https://github.com/julienvincent/hunk.nvim) | Side-by-side diff view |
+| [nvim-treesitter-context](https://github.com/nvim-treesitter/nvim-treesitter-context) | Keep the enclosing function or block in view |
 | [grug-far.nvim](https://github.com/MagicDuck/grug-far.nvim) | Project search and replace |
 | [harpoon](https://github.com/ThePrimeagen/harpoon) | Pinned file list |
 | [flash.nvim](https://github.com/folke/flash.nvim) | Label jumping |
@@ -72,17 +68,13 @@ Full profile only:
 | [img-clip.nvim](https://github.com/HakonHarnes/img-clip.nvim) | Paste images into Markdown and Typst |
 | [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim) | In-buffer Markdown rendering |
 | [typst-preview.nvim](https://github.com/chomosuke/typst-preview.nvim) | Browser preview for Typst (full only) |
-| [mdkite.nvim](https://github.com/selimacerbas/mdkite.nvim) | Browser preview for Markdown (full only) |
 
 ## Known overlaps
 
-- `plenary-nvim` and `plenary.nvim` are two copies from different packaging
-  paths: nvf passes both the nixpkgs package and mnw's LuaRocks build. They are
-  not byte-identical. Both sit on the packpath and `require("plenary")`
-  resolves to the first, so the versions can disagree. Worth reporting upstream
-  rather than patching here.
-- `hunk.nvim`, `gitsigns.nvim` and `vim-fugitive` all show diffs. Gitsigns owns
-  inline hunks, fugitive owns the index, hunk owns the full-screen review.
+- `plenary-nvim` is the only copy on the packpath. `blink-cmp-git` declares
+  `plenary.nvim` as a LuaRocks dependency; `modules/nvf.nix` drops that entry
+  with `mnw.plugins.startAttrs`, so the nixpkgs package is the one loaded.
+- `gitsigns.nvim` owns inline hunks and blame. Diff review, staging and commit
+  happen in `lazygit`, an external CLI opened with `<leader>gg`; it is not a
+  plugin and adds nothing to startup.
 - `quicker.nvim` and the quickfix list: quicker is the UI, quickfix is the data.
-- `mdkite.nvim` and `render-markdown.nvim` both preview Markdown; one renders in
-  the buffer, the other in a browser.

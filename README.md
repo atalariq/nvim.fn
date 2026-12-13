@@ -13,7 +13,9 @@ Two profiles, one repository.
 ## Prerequisites
 
 - Portable profile: Neovim 0.12 or newer, plus `bash` and `git` for the
-  installer. No Nix, Python, or Node.
+  installer. No Nix, Python, or Node. Most distributions do not ship 0.12 yet;
+  the [v0.12.7 release](https://github.com/neovim/neovim/releases/tag/v0.12.7)
+  has a portable AppImage.
 - Nix profile: Nix with flakes; `nix develop` (or direnv) supplies `just` and
   `nixfmt`.
 
@@ -58,8 +60,6 @@ The layer loads after the packaged mappings, so `vim.g.mapleader` cannot be
 changed from it; the leader is a build-time value.
 
 ## Portable minimal
-
-Requires Neovim 0.12 or newer.
 
 ```sh
 git clone https://github.com/atalariq/nvim.fn ~/nvim.fn
@@ -113,8 +113,9 @@ scripts/link.sh       symlink installer with dry-run and undo
 just link          # link the portable profile into $HOME
 just unlink        # remove only that link
 just test          # installer contract tests
-just check         # flake check and link tests
+just check         # same proof as CI: tests, portable check, editor start
 just build         # build the nvf editor
+just plugins       # list the plugins the full editor carries
 ```
 
 ## License
