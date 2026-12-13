@@ -12,5 +12,5 @@
 - Portable installer: one destination, honors `XDG_CONFIG_HOME`, backs up an
   existing config, refuses a foreign symlink, and `--undo` removes only its
   own link.
-- CI builds the package on `x86_64-linux`, `aarch64-linux` and
-  `aarch64-darwin`, and runs the portable and editor smoke checks.
+- CI builds the package on `x86_64-linux` and `aarch64-linux`, and runs the
+  portable and editor smoke checks.

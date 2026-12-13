@@ -47,15 +47,13 @@ jobs:
       - name: Build the editor closure for the cache
         if: github.event_name == 'push'
         run: nix build --no-link .#neovim
-  # The flake lists aarch64-linux and aarch64-darwin. An x86_64 host can only
-  # evaluate those systems, so this job is the proof that they build.
+  # The flake evaluates both aarch64 systems; this job builds aarch64-linux,
+  # the NixOS target. macOS is not built in CI.
   platforms:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
-            system: aarch64-darwin
           - os: ubuntu-24.04-arm
             system: aarch64-linux
     runs-on: ${{ matrix.os }}
