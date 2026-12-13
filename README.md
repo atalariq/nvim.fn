@@ -102,6 +102,7 @@ modules/              nvf kernel, options, commands, and mappings
 config/nvim-fn/       nvf runtime: after/ftplugin, queries, snippets
 config/nvim/          portable minimal profile
 config/nvim/nvim-pack-lock.json
+docs/plugins.md       installed plugins and their roles
 link-manifest.tsv     source -> $HOME map
 scripts/link.sh       symlink installer with dry-run and undo
 ```
