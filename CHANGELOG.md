@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Build the editor from `nixpkgs-unstable`, bringing Neovim 0.13.
 - One Nix package (`.#neovim`); the minimal/full split is gone.
 - Language tooling (LSP, formatter, linter) comes from the project `PATH`.
   The package ships none, and the closure is about 500 MiB.

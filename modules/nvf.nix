@@ -139,7 +139,7 @@ in
       enable = true;
       # Legacy nvim-ts-autotag parity for html.
       autotagHtml = true;
-      # Native async treesitter folding (0.11+; this pin is 0.12).
+      # Native async treesitter folding (0.11+; this pin is 0.13).
       fold = true;
       # Keep the enclosing function or block visible while scrolling.
       context = {
