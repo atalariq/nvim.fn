@@ -30,6 +30,28 @@ local function present(binary)
   return vim.fn.executable(binary) == 1
 end
 
+local function lspmux_ready()
+  if not present("lspmux") then
+    return false
+  end
+  local ok, res = pcall(function()
+    return vim.system({ "lspmux", "status" }, { text = true }):wait(250)
+  end)
+  if ok and res and res.code == 0 then
+    return true
+  end
+  local runtime = vim.env.XDG_RUNTIME_DIR
+  if runtime and runtime ~= "" then
+    if
+      vim.uv.fs_stat(runtime .. "/lspmux.sock")
+      or vim.uv.fs_stat(runtime .. "/lspmux/lspmux.sock")
+    then
+      return true
+    end
+  end
+  return false
+end
+
 local enabled = {}
 for name, binary in pairs(servers) do
   if present(binary) then
@@ -48,6 +70,12 @@ if present("vtsls") then
 end
 if present("basedpyright-langserver") then
   drop("pyright")
+end
+
+if present("rust-analyzer") and lspmux_ready() then
+  vim.lsp.config("rust_analyzer", {
+    cmd = { "lspmux", "client", "--server-path", "rust-analyzer" },
+  })
 end
 
 if #enabled > 0 then

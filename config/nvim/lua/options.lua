@@ -60,8 +60,11 @@ opt.spelllang = { "en_us", "id" }
 
 -- Diagnostics. No plugin: the built-in UI is enough.
 vim.diagnostic.config({
-  virtual_text = true,
+  virtual_text = false,
+  virtual_lines = { current_line = true },
+  severity_sort = true,
   update_in_insert = false,
+  float = { border = "rounded" },
   signs = {
     text = {
       [vim.diagnostic.severity.ERROR] = vim.g.have_nerd_font and "󰅚 " or "E ",

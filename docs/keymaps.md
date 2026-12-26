@@ -39,6 +39,8 @@ Leader is `Space`; local leader is `\`. This is a snapshot of
 | `<leader>p` | Paste an image |
 | `<leader>bn` | New buffer |
 | `<leader>bv` | Vertical split |
+| `<leader>bd` | Close buffer (keep split) |
+| `<leader>?` | Floating keymap cheatsheet |
 | `<leader>w` | Save |
 | `<leader>q` | Quit |
 | `<leader>xx` | Toggle quickfix (quicker) |

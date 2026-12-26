@@ -46,7 +46,12 @@ map("n", "<leader>bn", "<cmd>enew<cr>", { desc = "New buffer" })
 map("n", "<leader>bv", "<cmd>vsplit<cr>", { desc = "Vertical split" })
 map("n", "<leader>w", "<cmd>write<cr>", { desc = "Save" })
 map("n", "<leader>q", "<cmd>quit<cr>", { desc = "Quit" })
-map("n", "<leader>bd", "<cmd>bdelete<cr>", { desc = "Close buffer" })
+map("n", "<leader>bd", function()
+  require("buffers").delete()
+end, { desc = "Close buffer (keep split)" })
+map("n", "<leader>?", function()
+  require("cheatsheet").toggle()
+end, { desc = "Keymap cheatsheet" })
 
 -- Movement and editing.
 map({ "n", "x" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, desc = "Down" })
@@ -69,7 +74,11 @@ map("n", "<leader>uw", function()
 end, { desc = "Toggle wrap" })
 map("n", "<leader>ul", function()
   local lines = vim.diagnostic.config().virtual_lines
-  vim.diagnostic.config({ virtual_lines = not lines, virtual_text = lines })
+  if lines then
+    vim.diagnostic.config({ virtual_lines = false, virtual_text = true })
+  else
+    vim.diagnostic.config({ virtual_lines = { current_line = true }, virtual_text = false })
+  end
 end, { desc = "Toggle diagnostic virtual lines" })
 map("n", "<leader>cd", function()
   local root = vim.fs.root(0, { ".git", "package.json", "Cargo.toml", "go.mod", "pyproject.toml" })

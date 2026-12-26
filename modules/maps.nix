@@ -46,6 +46,8 @@ in
       "<leader>p" = cmd "PasteImage" "Paste image";
       "<leader>bn" = cmd "enew" "New buffer";
       "<leader>bv" = cmd "vsplit" "Vertical split";
+      "<leader>bd" = cmd "Bdelete" "Close buffer (keep split)";
+      "<leader>?" = cmd "Cheatsheet" "Keymap cheatsheet";
       "<leader>w" = cmd "write" "Save";
       "<leader>q" = cmd "quit" "Quit";
       "<leader>xx" = luaMap "function() require('quicker').toggle() end" "Toggle quickfix";
@@ -56,7 +58,11 @@ in
       "<leader>ul" = luaMap ''
         function()
           local lines = vim.diagnostic.config().virtual_lines
-          vim.diagnostic.config({ virtual_lines = not lines, virtual_text = lines })
+          if lines then
+            vim.diagnostic.config({ virtual_lines = false, virtual_text = true })
+          else
+            vim.diagnostic.config({ virtual_lines = { current_line = true }, virtual_text = false })
+          end
         end
       '' "Toggle diagnostic virtual lines";
 

@@ -86,8 +86,15 @@ in
         signs = {
           text = mkLuaInline diagnosticSigns;
         };
-        virtual_text = true;
+        virtual_text = false;
+        virtual_lines = {
+          current_line = true;
+        };
+        severity_sort = true;
         update_in_insert = false;
+        float = {
+          border = "rounded";
+        };
       };
     };
 

@@ -8,6 +8,18 @@ end
 
 check("wana colorscheme is active", vim.g.colors_name == "wana", vim.g.colors_name)
 
+local diag = vim.diagnostic.config()
+check("diagnostics virtual_text is false", diag.virtual_text == false, diag.virtual_text)
+check(
+  "diagnostics virtual_lines uses current_line",
+  type(diag.virtual_lines) == "table" and diag.virtual_lines.current_line == true,
+  vim.inspect(diag.virtual_lines)
+)
+
+local common_cmds = vim.api.nvim_get_commands({})
+check(":Cheatsheet exists", common_cmds.Cheatsheet ~= nil)
+check(":Bdelete exists", common_cmds.Bdelete ~= nil)
+
 -- Exercise the write hook in both profiles, with a normal write as a control.
 local bytes = vim.fn.tempname()
 vim.fn.writefile({ "bytes  " }, bytes, "b")
