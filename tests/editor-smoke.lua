@@ -6,6 +6,8 @@ local function check(label, ok, detail)
   end
 end
 
+check("wana colorscheme is active", vim.g.colors_name == "wana", vim.g.colors_name)
+
 -- Exercise the write hook in both profiles, with a normal write as a control.
 local bytes = vim.fn.tempname()
 vim.fn.writefile({ "bytes  " }, bytes, "b")

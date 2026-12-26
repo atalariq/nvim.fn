@@ -42,6 +42,7 @@ in
     undoFile.enable = true;
 
     options = {
+      background = "dark";
       clipboard = "unnamedplus";
       mouse = "a";
       smoothscroll = true;
@@ -299,6 +300,10 @@ in
     luaConfigRC.dotfilesSpell = ''
       vim.fn.mkdir(vim.fn.stdpath("data") .. "/spell", "p")
       vim.o.spellfile = vim.fn.stdpath("data") .. "/spell/en.utf-8.add"
+    '';
+
+    luaConfigPost = ''
+      vim.cmd.colorscheme("wana")
     '';
   };
 }

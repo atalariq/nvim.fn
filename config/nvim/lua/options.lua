@@ -76,6 +76,6 @@ vim.diagnostic.config({
 vim.fn.mkdir(vim.fn.stdpath("data") .. "/spell", "p")
 opt.spellfile = vim.fn.stdpath("data") .. "/spell/en.utf-8.add"
 
--- A readable dark default; colorschemes are built in.
+-- Wana colorscheme (Dune Dark default; set background=light for Sietch Light).
 vim.opt.background = "dark"
-pcall(vim.cmd.colorscheme, "habamax")
+vim.cmd.colorscheme("wana")
