@@ -70,6 +70,21 @@
         mkEditor = args: mkEditor system args;
       });
 
+      hjemModules = {
+        default = import ./modules/hjem.nix { inherit self; };
+        nvim-fn = self.hjemModules.default;
+      };
+
+      nixosModules = {
+        default = import ./modules/nixos.nix { inherit self; };
+        nvim-fn = self.nixosModules.default;
+      };
+
+      darwinModules = {
+        default = import ./modules/darwin.nix { inherit self; };
+        nvim-fn = self.darwinModules.default;
+      };
+
       formatter = forAllSystems (system: (pkgsFor system).nixfmt);
 
       devShells = forAllSystems (
