@@ -28,6 +28,8 @@ One Nix package and one portable Lua config.
 
 ```sh
 nix run github:atalariq/nvim.fn#neovim -- --version
+# Or iterate directly from a local checkout without rebuilding your system:
+nix run .#neovim -- README.md
 ```
 
 The default package uses Nerd Font glyphs. A consumer that does not have one
@@ -35,6 +37,34 @@ can build its own variant:
 
 ```nix
 nvim-fn.lib.${system}.mkEditor { nerdFont = false; }
+```
+
+### Nix modules (`hjemModules`, `nixosModules`, `darwinModules`)
+
+The flake exports thin modules under `programs.nvim-fn`:
+
+- `hjemModules.default` (`hjemModules.nvim-fn`): installs the configured editor
+  package into `hjem.users.<user>.packages` and exports `EDITOR`/`VISUAL` in
+  `hjem.users.<user>.environment.sessionVariables` when `setDefaultEditor` is
+  enabled.
+- `nixosModules.default` (`nixosModules.nvim-fn`): imports `hjemModules.default`
+  and sets system `environment.variables` (`EDITOR`, `VISUAL`).
+- `darwinModules.default` (`darwinModules.nvim-fn`): imports
+  `hjemModules.default` and sets system `environment.variables` (`EDITOR`,
+  `VISUAL`).
+
+```nix
+{
+  imports = [ inputs.nvim-fn.nixosModules.default ];
+
+  programs.nvim-fn = {
+    enable = true;
+    user = "alice";
+    nerdFont = true; # default
+    setDefaultEditor = true; # default
+    # runtime = ./custom-runtime; # optional mkEditor runtime override
+  };
+}
 ```
 
 ### Tooling lives in the project
@@ -89,7 +119,7 @@ cd ~/nvim.fn
 
 That links `config/nvim` to `$XDG_CONFIG_HOME/nvim`, or `~/.config/nvim` when
 XDG is unset. An existing file or directory there is moved to
-`<path>.pre-link.<UTC timestamp>`. `--undo` removes only the link this script
+`<path>.pre-link.<UTC timestamp>`. `./scripts/link.sh --undo` removes only the link this script
 owns and does not restore the backup. The installer refuses a foreign symlink, including a broken one, instead of
 overwriting it. It links the whole `config/nvim` directory, including untracked
 files; plugins install into `stdpath("data")` and never into the checkout. An implicit `~/.config` that resolves outside `$HOME` is refused; set
@@ -138,12 +168,14 @@ scripts/link.sh       symlink installer with dry-run and undo
 ## Commands
 
 ```sh
-just link          # link the portable profile into $HOME
+just link          # link the portable profile into the Neovim config directory
 just unlink        # remove only that link
+just fmt           # format the portable Lua profile
 just test          # installer contract tests
 just check         # same proof as CI: tests, portable check, editor start
-just build         # build the nvf editor
-just plugins       # list the plugins the editor carries
+just start         # start the packaged editor in a temporary home
+just build         # build the nvf editor as ./result
+just plugins       # list packaged plugins on the packpath
 ```
 
 ## License

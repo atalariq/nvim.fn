@@ -107,13 +107,50 @@
         system:
         let
           pkgs = pkgsFor system;
+          lock = builtins.fromJSON (builtins.readFile ./config/nvim/nvim-pack-lock.json);
+          plugin = lock.plugins.nvim-treesitter;
+          # Fetch the locked runtime and Fish queries as a fixed build input.
+          treesitter = pkgs.fetchgit {
+            url = plugin.src;
+            inherit (plugin) rev;
+            sparseCheckout = [
+              "/LICENSE"
+              "/lockfile.json"
+              "/lua/"
+              "/plugin/"
+              "/queries/fish/"
+            ];
+            nonConeMode = true;
+            hash = "sha256-fgDbaC4fAb+GVH5250wPNykrAq0dP/QHJOwADlo3zMU=";
+          };
+          # pack.lua asks the installer for these parsers during setup.
+          parsers = with pkgs.vimPlugins.nvim-treesitter.grammarPlugins; [
+            bash
+            c
+            cpp
+            css
+            fish
+            go
+            html
+            javascript
+            json
+            lua
+            markdown
+            markdown_inline
+            nix
+            python
+            rust
+            toml
+            typescript
+            typst
+            yaml
+          ];
         in
         {
           # nvf builds the editor used on Nix hosts.
           editor = self.packages.${system}.neovim;
 
-          # The portable profile must start headless with no plugins and no
-          # network: core options, keymaps, native LSP wiring and autocmds.
+          # Exercise both portable startup paths without cloning or installing at runtime.
           portable =
             pkgs.runCommand "nvim-portable-check"
               {
@@ -128,18 +165,31 @@
                 export XDG_DATA_HOME=$HOME/.local/share
                 export XDG_STATE_HOME=$HOME/.local/state
                 mkdir -p "$HOME"
-                NVIM_NO_PACK=1 nvim --headless \
-                  -u ${./config/nvim}/init.lua \
-                  --cmd "set runtimepath^=${./config/nvim}" \
-                  '+lua assert(vim.o.shiftwidth == 2); assert(vim.o.number); assert(vim.g.mapleader == " "); local ok, list = pcall(vim.api.nvim_get_autocmds, { group = "dotfiles" }); if not ok or #list == 0 then vim.cmd("cquit 1") end' \
-                  '+qa' 2>error.log || {
+                export NVIM_NO_PACK=1
+                smoke() {
+                  NVIM_FN_PORTABLE="$1" nvim --headless \
+                    -u ${./config/nvim}/init.lua \
+                    --cmd "set runtimepath^=${./config/nvim}" \
+                    "''${@:2}" \
+                    -c 'luafile ${./tests/editor-smoke.lua}' -c 'cquit 1' 2>error.log || {
+                      cat error.log >&2
+                      exit 1
+                    }
+                  if grep -qE 'Error detected|E[0-9]+:' error.log; then
                     cat error.log >&2
                     exit 1
-                  }
-                if grep -qE 'Error detected|E[0-9]+:' error.log; then
-                  cat error.log >&2
-                  exit 1
-                fi
+                  fi
+                }
+
+                smoke minimal
+                # The locked plugin checks for a writable parser directory beside its Lua files.
+                cp -R ${treesitter} "$TMPDIR/nvim-treesitter"
+                chmod -R u+w "$TMPDIR/nvim-treesitter"
+                mkdir -p "$TMPDIR/nvim-treesitter/parser"
+                for grammar in ${pkgs.lib.escapeShellArgs parsers}; do
+                  ln -s "$grammar"/parser/*.so "$TMPDIR/nvim-treesitter/parser/"
+                done
+                smoke treesitter --cmd "set runtimepath^=$TMPDIR/nvim-treesitter"
                 touch $out
               '';
 
@@ -156,7 +206,7 @@
                 export HOME=$TMPDIR/home
                 export XDG_CONFIG_HOME=$HOME/.config
                 mkdir -p "$HOME"
-                nvim --headless -c 'luafile ${./tests/editor-smoke.lua}' 2>error.log || {
+                nvim --headless -c 'luafile ${./tests/editor-smoke.lua}' -c 'cquit 1' 2>error.log || {
                   cat error.log >&2
                   exit 1
                 }

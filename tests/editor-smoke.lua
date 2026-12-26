@@ -6,35 +6,58 @@ local function check(label, ok, detail)
   end
 end
 
--- The headline review command must work from a visual selection.
-local file = vim.fn.tempname() .. ".md"
-vim.fn.writefile({ "one", "two", "three" }, file)
-vim.cmd.edit(file)
-vim.api.nvim_win_set_cursor(0, { 1, 0 })
-local keys = vim.api.nvim_replace_termcodes("Vj<Space>yr", true, false, true)
-vim.api.nvim_feedkeys(keys, "x", false)
-local reg = vim.fn.getreg('"')
-check("visual yank names the file", reg:find(vim.fn.fnamemodify(file, ":t"), 1, true) ~= nil, reg)
-check("visual yank carries the range", reg:find(":1%-2") ~= nil, reg)
-check("visual yank does not double the range", reg:find("'<,'>") == nil, reg)
+-- Exercise the write hook in both profiles, with a normal write as a control.
+local bytes = vim.fn.tempname()
+vim.fn.writefile({ "bytes  " }, bytes, "b")
+vim.cmd("silent edit ++bin " .. vim.fn.fnameescape(bytes))
+check("opened in binary mode", vim.bo.binary)
+vim.cmd("silent write")
+check("binary write preserves bytes", vim.deep_equal(vim.fn.readfile(bytes, "b"), { "bytes  " }))
+vim.bo.binary = false
+vim.cmd("silent write")
+check("code write trims spaces", vim.fn.readfile(bytes)[1] == "bytes")
 
--- A selected fence must not close the block early.
-local fence_file = vim.fn.tempname() .. ".md"
-vim.fn.writefile({ "```", "inside" }, fence_file)
-vim.cmd.edit(fence_file)
-vim.api.nvim_win_set_cursor(0, { 1, 0 })
-vim.cmd("1,2YankRefText")
-local fenced = vim.fn.getreg('"')
-check("fence grows past backticks", fenced:find("````", 1, true) ~= nil, fenced)
+if vim.env.NVIM_FN_PORTABLE then
+  check("portable options", vim.o.shiftwidth == 2 and vim.o.number and vim.g.mapleader == " ")
+  check("portable autocmds", #vim.api.nvim_get_autocmds({ group = "dotfiles" }) > 0)
+  if vim.env.NVIM_FN_PORTABLE == "treesitter" then
+    local configs = require("nvim-treesitter.configs")
+    check("Treesitter setup", vim.tbl_contains(configs.get_ensure_installed_parsers(), "fish"))
+    vim.bo.filetype = "fish"
+    local parser = vim.treesitter.get_parser(0, "fish")
+    check("fish parser loads", parser:parse()[1]:root():type() == "program")
+  end
+else
+  -- The headline review command must work from a visual selection.
+  local file = vim.fn.tempname() .. ".md"
+  vim.fn.writefile({ "one", "two", "three" }, file)
+  vim.cmd.edit(file)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  local keys = vim.api.nvim_replace_termcodes("Vj<Space>yr", true, false, true)
+  vim.api.nvim_feedkeys(keys, "x", false)
+  local reg = vim.fn.getreg('"')
+  check("visual yank names the file", reg:find(vim.fn.fnamemodify(file, ":t"), 1, true) ~= nil, reg)
+  check("visual yank carries the range", reg:find(":1%-2") ~= nil, reg)
+  check("visual yank does not double the range", reg:find("'<,'>") == nil, reg)
 
-local cmds = vim.api.nvim_get_commands({})
-for _, name in ipairs({ "YankRef", "YankRefText", "UserConfig", "Lazygit" }) do
-  check(":" .. name .. " exists", cmds[name] ~= nil)
+  -- A selected fence must not close the block early.
+  local fence_file = vim.fn.tempname() .. ".md"
+  vim.fn.writefile({ "```", "inside" }, fence_file)
+  vim.cmd.edit(fence_file)
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  vim.cmd("1,2YankRefText")
+  local fenced = vim.fn.getreg('"')
+  check("fence grows past backticks", fenced:find("````", 1, true) ~= nil, fenced)
+
+  local cmds = vim.api.nvim_get_commands({})
+  for _, name in ipairs({ "YankRef", "YankRefText", "UserConfig", "Lazygit" }) do
+    check(":" .. name .. " exists", cmds[name] ~= nil)
+  end
+  check(":Git is gone", cmds.Git == nil)
+
+  local plenary = vim.fn.globpath(vim.o.packpath, "pack/*/start/plenary*", false, true)
+  check("one plenary on the packpath", #plenary == 1, #plenary)
 end
-check(":Git is gone", cmds.Git == nil)
-
-local plenary = vim.fn.globpath(vim.o.packpath, "pack/*/start/plenary*", false, true)
-check("one plenary on the packpath", #plenary == 1, #plenary)
 
 for _, f in ipairs(failures) do
   io.stderr:write("FAIL " .. f .. "\n")

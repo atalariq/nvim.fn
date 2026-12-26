@@ -4,7 +4,7 @@ Snapshot of `.#neovim`. The package ships Neovim, the plugins below and the
 treesitter grammars. It ships no language servers, formatters or linters; those
 come from the project (see `docs/tooling.md`).
 
-Regenerate after changing `modules/`:
+Compare the package directory names with these tables after changing `modules/`:
 
 ```sh
 just plugins

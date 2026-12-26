@@ -7,14 +7,20 @@ local lsp_group = vim.api.nvim_create_augroup("dotfiles_lsp_hints", { clear = tr
 group("BufWritePre", {
   group = augroup,
   desc = "Trim trailing whitespace",
-  callback = function()
-    local ft = vim.bo.filetype
+  callback = function(args)
+    local buf = vim.bo[args.buf]
+    if buf.binary or buf.buftype ~= "" or not buf.modifiable or buf.readonly then
+      return
+    end
+    local ft = buf.filetype
     if ft == "markdown" or ft == "typst" or ft == "text" then
       return
     end
-    local save = vim.fn.getpos(".")
-    vim.cmd([[%s/\s\+$//e]])
-    vim.fn.setpos(".", save)
+    vim.api.nvim_buf_call(args.buf, function()
+      local save = vim.fn.getpos(".")
+      vim.cmd([[%s/\s\+$//e]])
+      vim.fn.setpos(".", save)
+    end)
   end,
 })
 
