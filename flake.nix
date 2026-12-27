@@ -167,11 +167,14 @@
                 mkdir -p "$HOME"
                 export NVIM_NO_PACK=1
                 smoke() {
-                  NVIM_FN_PORTABLE="$1" nvim --headless \
+                  # Markdown buffers otherwise prompt to download the missing Indonesian dictionary.
+                  NVIM_FN_PORTABLE="$1" timeout -k 5s 60s nvim --headless \
+                    --cmd 'let g:loaded_spellfile_plugin=1' \
                     -u ${./config/nvim}/init.lua \
                     --cmd "set runtimepath^=${./config/nvim}" \
                     "''${@:2}" \
                     -c 'luafile ${./tests/editor-smoke.lua}' -c 'cquit 1' 2>error.log || {
+                      echo "Portable smoke ($1) failed with status $?" >&2
                       cat error.log >&2
                       exit 1
                     }

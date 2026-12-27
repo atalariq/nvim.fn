@@ -4,12 +4,12 @@
   # The store copy of the runtime tree is the default. A host can pass
   # a live path so after/ftplugin, queries and snippets stay editable.
   runtime ? ../config/nvim-fn,
-  nerdFont ? false,
+  nerdFont ? true,
 }:
 (nvf.lib.neovimConfiguration {
   inherit pkgs;
   modules = [
     (import ./nvf.nix { inherit runtime nerdFont; })
-    (import ./runtime-layer.nix { inherit runtime; })
+    (import ./runtime-layer.nix { inherit pkgs runtime; })
   ];
 }).neovim

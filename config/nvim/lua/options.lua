@@ -8,6 +8,15 @@ opt.ignorecase = true
 opt.smartcase = true
 opt.completeopt = "menu,menuone,noselect"
 opt.pumheight = 10
+opt.path:append("**")
+opt.wildignore:append({ "*/.git/*", "*/node_modules/*", "*/.direnv/*", "*/target/*" })
+if vim.fn.executable("rg") == 1 then
+  opt.grepprg = "rg --vimgrep --smart-case"
+  opt.grepformat = "%f:%l:%c:%m"
+else
+  opt.grepprg = "grep -rHnIE"
+  opt.grepformat = "%f:%l:%m"
+end
 
 -- Lines and numbers.
 opt.number = true

@@ -14,6 +14,7 @@ vim.g.have_nerd_font = vim.env.NVIM_NERD_FONT ~= "0"
 
 require("options")
 require("buffers")
+require("yankref")
 require("cheatsheet")
 require("keymaps")
 require("queries")

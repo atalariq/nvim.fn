@@ -12,6 +12,7 @@ local servers = {
   gopls = "gopls",
   jsonls = "vscode-json-language-server",
   lua_ls = "lua-language-server",
+  marksman = "marksman",
   nixd = "nixd",
   phpactor = "phpactor",
   pyright = "pyright-langserver",
@@ -19,6 +20,7 @@ local servers = {
   sqls = "sqls",
   tailwindcss = "tailwindcss-language-server",
   texlab = "texlab",
+  tinymist = "tinymist",
   tombi = "tombi",
   ts_ls = "typescript-language-server",
   vtsls = "vtsls",
@@ -34,22 +36,19 @@ local function lspmux_ready()
   if not present("lspmux") then
     return false
   end
-  local ok, res = pcall(function()
-    return vim.system({ "lspmux", "status" }, { text = true }):wait(250)
-  end)
-  if ok and res and res.code == 0 then
-    return true
-  end
   local runtime = vim.env.XDG_RUNTIME_DIR
   if runtime and runtime ~= "" then
     if
-      vim.uv.fs_stat(runtime .. "/lspmux.sock")
-      or vim.uv.fs_stat(runtime .. "/lspmux/lspmux.sock")
+      vim.uv.fs_stat(runtime .. "/lspmux/lspmux.sock")
+      or vim.uv.fs_stat(runtime .. "/lspmux.sock")
     then
       return true
     end
   end
-  return false
+  local ok, res = pcall(function()
+    return vim.system({ "lspmux", "status" }, { text = true }):wait(150)
+  end)
+  return ok and res ~= nil and res.code == 0
 end
 
 local enabled = {}

@@ -8,22 +8,18 @@ map("i", "kj", "<Esc>", { desc = "Normal mode" })
 map("i", "<C-s>", "<Esc><cmd>update<cr>", { desc = "Save" })
 
 -- Files and search. :find, :vimgrep and :grep are built in; these wrappers
--- only add a prompt.
-local function prompt(cmd)
-  vim.ui.input({ prompt = cmd .. ": " }, function(input)
+-- escape user input so spaces and shell metacharacters stay literal data.
+map("n", "<leader>ff", function()
+  vim.ui.input({ prompt = "find: " }, function(input)
     if input and input ~= "" then
-      vim.cmd(cmd .. " " .. input)
+      vim.cmd("find " .. vim.fn.fnameescape(input))
     end
   end)
-end
-
-map("n", "<leader>ff", function()
-  prompt("find")
 end, { desc = "Find file" })
 map("n", "<leader>fg", function()
   vim.ui.input({ prompt = "grep: " }, function(input)
     if input and input ~= "" then
-      vim.cmd("silent grep! " .. input)
+      vim.cmd("silent grep! -- " .. vim.fn.shellescape(input, 1) .. " .")
       vim.cmd.copen()
     end
   end)
@@ -85,9 +81,13 @@ map("n", "<leader>cd", function()
   vim.cmd.cd(root or vim.fn.expand("%:p:h"))
 end, { desc = "Cd to project root" })
 
--- Visual mode: keep the selection while indenting.
+-- Visual mode: keep the selection while indenting, and yank prompt refs.
 map("x", "<", "<gv", { desc = "Indent left" })
 map("x", ">", ">gv", { desc = "Indent right" })
+map("n", "<leader>yr", "<cmd>YankRef<cr>", { desc = "Yank path:line" })
+map("n", "<leader>yR", "<cmd>YankRefText<cr>", { desc = "Yank path:line and text" })
+map("x", "<leader>yr", ":YankRef<cr>", { desc = "Yank path:range" })
+map("x", "<leader>yR", ":YankRefText<cr>", { desc = "Yank path:range and text" })
 
 -- Terminal and sessions.
 map("n", "<leader>tt", "<cmd>terminal<cr>", { desc = "Terminal" })

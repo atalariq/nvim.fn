@@ -143,8 +143,9 @@ One plugin is installed through `vim.pack`, with its revision pinned in
 | `nvim-treesitter` | Neovim bundles a few parsers; the rest need a grammar source |
 
 Grammar builds need the `tree-sitter` CLI or a C compiler. Without either, the
-plugin is skipped and the bundled parsers still work. Built-in colorschemes are
-used (`habamax`), so there is no theme dependency.
+plugin is skipped and the bundled parsers still work. The bundled `wana`
+colorscheme (Dune Dark & Sietch Light) ships directly in `colors/wana.lua`, so
+there is no external theme dependency.
 
 ```vim
 :VimPackUpdate     " review plugin updates
@@ -154,8 +155,8 @@ used (`habamax`), so there is no theme dependency.
 
 ```text
 modules/              nvf kernel, options, commands, and mappings
-config/nvim-fn/       nvf runtime: after/ftplugin, queries, snippets, LSP loader
-config/nvim/          portable minimal profile
+config/nvim-fn/       nvf-only runtime overlays: snippets, markdown preview, LSP loader
+config/nvim/          portable minimal profile + shared colorscheme, ftplugins, and queries
 config/nvim/nvim-pack-lock.json
 docs/plugins.md       installed plugins and their roles
 docs/tooling.md       how project tooling reaches the editor

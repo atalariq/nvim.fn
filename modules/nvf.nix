@@ -156,7 +156,11 @@ in
       ]
       ++ (with pkgs.vimPlugins.nvim-treesitter.grammarPlugins; [
         bash
+        c
+        cpp
         css
+        fish
+        go
         html
         javascript
         json
@@ -170,6 +174,7 @@ in
         toml
         tsx
         typescript
+        typst
         vim
         yaml
       ]);
@@ -276,6 +281,7 @@ in
         toml = [ "tombi" ];
         typescript = [ "prettier" ];
         typescriptreact = [ "prettier" ];
+        typst = [ "typstyle" ];
         yaml = [ "prettier" ];
       };
       # nvf's presets predate the current CLI flags: nixfmt now needs an
@@ -341,7 +347,12 @@ in
       '';
       linters.selene.args = [
         "--config"
-        "${runtime}/selene.toml"
+        (
+          if builtins.isPath runtime && builtins.pathExists (runtime + "/selene.toml") then
+            "${runtime}/selene.toml"
+          else
+            "${../config/nvim/selene.toml}"
+        )
       ];
     };
     utility.guess-indent-nvim.enable = true;

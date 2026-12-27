@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Portable and packaged profiles share the `wana` colorscheme, ftplugins,
+  treesitter queries, autocommands, `:Bdelete` and `:YankRef` from
+  `config/nvim/`.
+- Add `marksman` and `tinymist` LSP support, typst formatting with
+  `typstyle`, and more treesitter grammars.
+- Portable `<leader>ff` and `<leader>fg` treat input as literal text.
+- Nerd Font icons are on by default in the package.
 - Build the editor from `nixpkgs-unstable`, bringing Neovim 0.13.
 - One Nix package (`.#neovim`); the minimal/full split is gone.
 - Language tooling (LSP, formatter, linter) comes from the project `PATH`.

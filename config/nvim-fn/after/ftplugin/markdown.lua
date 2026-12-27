@@ -1,9 +1,6 @@
--- Native markdown comfort settings. Rendering is a deliberate action.
-vim.opt_local.spell = true
-vim.opt_local.spelllang = { "id", "en" }
-vim.opt_local.wrap = false
-vim.opt_local.linebreak = true
-vim.opt_local.conceallevel = 0
+-- nvf markdown preview and in-buffer rendering controls.
+-- Base prose options (spell, wrap, conceallevel) come from the shared
+-- config/nvim/after/ftplugin/markdown.lua layer.
 
 local function map(lhs, rhs, desc)
   vim.keymap.set("n", lhs, rhs, { buffer = true, silent = true, desc = desc })

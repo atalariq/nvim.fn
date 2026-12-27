@@ -18,6 +18,7 @@ and their binaries:
 | `gopls` | `gopls` |
 | `jsonls` | `vscode-json-language-server` |
 | `lua_ls` | `lua-language-server` |
+| `marksman` | `marksman` |
 | `nixd` | `nixd` |
 | `phpactor` | `phpactor` |
 | `pyright` | `pyright-langserver` |
@@ -25,6 +26,7 @@ and their binaries:
 | `sqls` | `sqls` |
 | `tailwindcss` | `tailwindcss-language-server` |
 | `texlab` | `texlab` |
+| `tinymist` | `tinymist` |
 | `tombi` | `tombi` |
 | `ts_ls` | `typescript-language-server` |
 | `vtsls` | `vtsls` |
@@ -50,6 +52,7 @@ formatters_by_ft = {
   python = [ "ruff_format" ];
   rust = [ "rustfmt" ];
   typescript = [ "prettier" ];
+  typst = [ "typstyle" ];
   # ...
 };
 ```

@@ -33,6 +33,7 @@ local cheatsheet_lines = {
   "- `<C-h/j/k/l>`        Move between windows",
   "- `<C-u>` / `<C-d>`    Half page up / down (centered)",
   "- `n` / `N`            Next / prev search (centered)",
+  "- `<leader>yr` / `yR`  Yank path:line (with fenced text)",
   "",
   "## LSP, Terminal & Sessions",
   "- `gd` / `gD` / `gr`   Definition / declaration / references",

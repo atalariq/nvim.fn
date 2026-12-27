@@ -53,6 +53,11 @@ local servers = {
     filetypes = { "markdown" },
     root_markers = { ".git", ".marksman.toml" },
   },
+  tinymist = {
+    cmd = { "tinymist" },
+    filetypes = { "typst" },
+    root_markers = { "typst.toml", ".git" },
+  },
 }
 
 local enabled = {}
