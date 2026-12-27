@@ -28,7 +28,7 @@ test:
 # Same proof as CI: evaluate, run the portable and editor smoke checks, start.
 check system=`nix eval --raw --impure --expr builtins.currentSystem`: test
     nix flake check --no-build --no-update-lock-file --no-write-lock-file
-    nix fmt -- --check flake.nix modules
+    nix fmt -- --check flake.nix modules/*.nix
     nix build --no-link .#checks.{{system}}.portable
     nix build --no-link .#checks.{{system}}.editor-smoke
     @just start

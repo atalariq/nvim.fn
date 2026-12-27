@@ -32,7 +32,7 @@ jobs:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
       - run: bash tests/test_link.sh
       - run: nix flake check --no-build
-      - run: nix fmt -- --check flake.nix modules
+      - run: nix fmt -- --check flake.nix modules/*.nix
       # `flake check --no-build` only evaluates; this builds and runs the
       # headless portable profile, so a broken init fails here.
       - name: Run the portable check
