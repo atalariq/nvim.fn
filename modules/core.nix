@@ -43,7 +43,6 @@ in
     undoFile.enable = true;
 
     options = {
-      background = "dark";
       clipboard = "unnamedplus";
       mouse = "a";
       smoothscroll = true;
@@ -111,7 +110,13 @@ in
       '';
     };
 
+    # Same theme setup as config/nvim/lua/options.lua. 'background' stays
+    # unset so Nvim keeps following the terminal.
     luaConfigPost = ''
+      vim.g.wana_transparent = true
+      do
+        ${builtins.readFile ../config/nvim/lua/background.lua}
+      end
       vim.cmd.colorscheme("wana")
     '';
   };

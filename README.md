@@ -151,6 +151,16 @@ there is no external theme dependency.
 :VimPackUpdate     " review plugin updates
 ```
 
+## Theme
+
+Both profiles use the `wana` colorscheme and follow the terminal between light
+and dark, showing the terminal's background through the editor. If the terminal
+does not report its background, Nvim asks the desktop portal instead (`busctl`,
+not over SSH), and `pkill -USR1 nvim` makes it ask again. If neither answers,
+Wana paints its own background. To turn transparency off, run
+`vim.g.wana_transparent = false` and then `vim.cmd.colorscheme("wana")`, for
+example from `user.lua`.
+
 ## Layout
 
 ```text

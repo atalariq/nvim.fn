@@ -376,6 +376,16 @@ local groups = {
   DropBarIconKindVariable = { fg = p.text },
 }
 
+-- Let the terminal's background through. Floats, menus and the statusline use
+-- other colours, so they keep theirs.
+if vim.g.wana_transparent then
+  for _, spec in pairs(groups) do
+    if spec.bg == p.bg then
+      spec.bg = nil
+    end
+  end
+end
+
 for name, spec in pairs(groups) do
   vim.api.nvim_set_hl(0, name, spec)
 end

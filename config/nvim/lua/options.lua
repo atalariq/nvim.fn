@@ -88,6 +88,9 @@ vim.diagnostic.config({
 vim.fn.mkdir(vim.fn.stdpath("data") .. "/spell", "p")
 opt.spellfile = vim.fn.stdpath("data") .. "/spell/en.utf-8.add"
 
--- Wana colorscheme (Dune Dark default; set background=light for Sietch Light).
-vim.opt.background = "dark"
+-- Wana colorscheme: Dune Dark or Sietch Light, following 'background'. Leave
+-- that option unset here, or Nvim stops following the terminal. The terminal's
+-- own background shows through unless nobody knows the mode (background.lua).
+vim.g.wana_transparent = true
+require("background")
 vim.cmd.colorscheme("wana")

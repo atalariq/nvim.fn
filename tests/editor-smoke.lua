@@ -1,3 +1,6 @@
+-- Read this before anything below changes the option.
+local background_pinned = vim.api.nvim_get_option_info2("background", {}).was_set
+
 local failures = {}
 
 local function check(label, ok, detail)
@@ -7,6 +10,28 @@ local function check(label, ok, detail)
 end
 
 check("wana colorscheme is active", vim.g.colors_name == "wana", vim.g.colors_name)
+check("background is not pinned", not background_pinned)
+
+-- Wana follows 'background', and only its Normal background can be see-through.
+local background, transparent = vim.o.background, vim.g.wana_transparent
+check("wana_transparent is set", type(transparent) == "boolean", transparent)
+local function hl(name)
+  return vim.api.nvim_get_hl(0, { name = name })
+end
+for _, mode in ipairs({ { name = "light", fg = 0x1f1915 }, { name = "dark", fg = 0xe5d4b5 } }) do
+  vim.o.background = mode.name
+  check(mode.name .. " Normal fg", hl("Normal").fg == mode.fg, hl("Normal").fg)
+  vim.g.wana_transparent = true
+  vim.cmd.colorscheme("wana")
+  check(mode.name .. " transparent Normal has no bg", hl("Normal").bg == nil, hl("Normal").bg)
+  check(mode.name .. " transparent NormalFloat keeps bg", hl("NormalFloat").bg ~= nil)
+  vim.g.wana_transparent = false
+  vim.cmd.colorscheme("wana")
+  check(mode.name .. " opaque Normal has bg", hl("Normal").bg ~= nil)
+end
+vim.g.wana_transparent = transparent
+vim.o.background = background
+vim.cmd.colorscheme("wana")
 
 local diag = vim.diagnostic.config()
 check("diagnostics virtual_text is false", diag.virtual_text == false, diag.virtual_text)
