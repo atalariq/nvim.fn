@@ -254,6 +254,10 @@ in
     fzf-lua = {
       enable = true;
       profile = "borderless";
+      # The profile sets four colours; `true` derives the rest from the
+      # colorscheme instead of the shell's FZF_DEFAULT_OPTS. A bare { true }
+      # would replace the profile's four, so repeat its panel colour here.
+      setupOpts.fzf_colors = mkLuaInline ''{ true, bg = { "bg", "PmenuSbar" } }'';
     };
     projects.project-nvim.enable = true;
     utility.undotree.enable = true;

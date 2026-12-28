@@ -5,6 +5,7 @@
 - `wana` follows the terminal's light or dark mode, or the desktop portal when
   the terminal stays silent, and lets the terminal's background through.
   `'background'` is no longer pinned to dark.
+- The packaged fzf-lua picker takes all its colours from the colorscheme.
 - Portable and packaged profiles share the `wana` colorscheme, ftplugins,
   treesitter queries, autocommands, `:Bdelete` and `:YankRef` from
   `config/nvim/`.

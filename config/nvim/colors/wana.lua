@@ -374,6 +374,20 @@ local groups = {
   DropBarIconKindClass = { fg = p.cyan },
   DropBarIconKindProperty = { fg = p.blue },
   DropBarIconKindVariable = { fg = p.text },
+
+  -- fzf-lua, in place of its own X11 colours and the border-coloured counter
+  FzfLuaHeaderBind = { fg = p.yellow },
+  FzfLuaHeaderText = { fg = p.red },
+  FzfLuaPathColNr = { fg = p.cyan },
+  FzfLuaPathLineNr = { fg = p.green },
+  FzfLuaLivePrompt = { fg = p.magenta },
+  FzfLuaLiveSym = { fg = p.magenta },
+  FzfLuaBufNr = { fg = p.yellow },
+  FzfLuaBufFlagCur = { fg = p.red },
+  FzfLuaBufFlagAlt = { fg = p.cyan },
+  FzfLuaTabTitle = { fg = p.blue, bold = true },
+  FzfLuaTabMarker = { fg = p.yellow, bold = true },
+  FzfLuaFzfInfo = { fg = p.muted },
 }
 
 -- Let the terminal's background through. Floats, menus and the statusline use

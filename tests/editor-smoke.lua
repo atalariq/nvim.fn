@@ -129,6 +129,34 @@ else
 
   local plenary = vim.fn.globpath(vim.o.packpath, "pack/*/start/plenary*", false, true)
   check("one plenary on the packpath", #plenary == 1, #plenary)
+
+  -- fzf-lua brings X11 colours of its own. Wana has to replace the ones that are
+  -- hard to read, so measure every picker colour on the page (WCAG AA is 4.5).
+  local function luminance(color)
+    local sum = 0
+    for shift, weight in pairs({ [16] = 0.2126, [8] = 0.7152, [0] = 0.0722 }) do
+      local c = bit.band(bit.rshift(color, shift), 255) / 255
+      sum = sum + weight * (c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4)
+    end
+    return sum
+  end
+  for mode, page in pairs({ light = 0xf4f0e7, dark = 0x232c2f }) do
+    vim.o.background = mode
+    vim.cmd.colorscheme("wana")
+    require("fzf-lua").setup_highlights()
+    local seen = 0
+    for name, def in pairs(vim.api.nvim_get_hl(0, {})) do
+      if name:match("^FzfLua") and def.fg then
+        seen = seen + 1
+        local a, b = luminance(def.fg), luminance(def.bg or page)
+        local ratio = (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05)
+        check(("%s %s is readable"):format(mode, name), ratio >= 4.5, ("%.2f"):format(ratio))
+      end
+    end
+    check(mode .. " picker colours were measured", seen > 0)
+  end
+  vim.o.background = background
+  vim.cmd.colorscheme("wana")
 end
 
 for _, f in ipairs(failures) do
