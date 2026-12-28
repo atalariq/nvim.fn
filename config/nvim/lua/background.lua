@@ -40,7 +40,12 @@ if not vim.api.nvim_get_option_info2("background", {}).was_set then
       pattern = "SIGUSR1",
       desc = "Follow the desktop's light or dark mode",
       callback = function()
-        vim.system(query, { text = true, timeout = 1000 }, vim.schedule_wrap(follow))
+        -- Noctalia signals before the portal knows the new mode, so keep asking.
+        for _, delay in ipairs({ 250, 1000, 3000 }) do
+          vim.defer_fn(function()
+            vim.system(query, { text = true, timeout = 1000 }, vim.schedule_wrap(follow))
+          end, delay)
+        end
       end,
     })
   end
