@@ -1,5 +1,5 @@
 -- Wana colorscheme: Dune Dark (background = "dark") and Sietch Light (background = "light").
--- Canonical palette source: ~/Repos/fn/wana/wana-{dark,light}.json
+-- Canonical palette source: palette/wana-{dark,light}.json in atalariq/wana
 
 vim.cmd("highlight clear")
 if vim.fn.exists("syntax_on") == 1 then
