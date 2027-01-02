@@ -19,36 +19,37 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
             accept-flake-config = true
-      # The post-build hook in cachix-action pushes whatever this job builds, so
-      # `main` keeps the editor closure warm for the machines that consume it.
-      # Pull requests from forks have no token; they still run the checks.
+      # The post-build hook pushes built editor closures to atalariq.cachix.org
+      # so fresh hosts substitute instead of rebuilding.
       - name: Push to the editor cache
         if: github.event_name == 'push'
         # cachix/cachix-action v15
         uses: >-
-            cachix/cachix-action@ad2ddac53f961de1989924296a1f236fcfbaa4fc
+          cachix/cachix-action@ad2ddac53f961de1989924296a1f236fcfbaa4fc
         with:
           name: atalariq
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
       - run: bash tests/test_link.sh
       - run: nix flake check --no-build
-      - run: nix fmt -- --check flake.nix modules/*.nix
-      # `flake check --no-build` only evaluates; this builds and runs the
-      # headless portable profile, so a broken init fails here.
+      - run: nix fmt -- --check flake.nix nix/*.nix nix/*/*.nix
       - name: Run the portable check
         run: nix build --no-link .#checks.x86_64-linux.portable
-      - name: Run the editor smoke check
-        run: nix build --no-link .#checks.x86_64-linux.editor-smoke
-      # The editor is built below, but nothing starts it. Treat startup output
-      # as the contract: no Lua errors, no stray Exxx messages. The personal
-      # layer is exercised here too, since it is what users will edit most.
+      - name: Run the full and minimal editor smoke checks
+        run: |
+          nix build --no-link \
+            .#checks.x86_64-linux.editor-smoke \
+            .#checks.x86_64-linux.minimal-smoke
       - name: Start the packaged editor
         run: ./tests/start-smoke.sh nix run .#neovim --
-      - name: Build the editor closure for the cache
+      - name: Verify closure size budget (< 200 MiB)
+        run: |
+          out="$(nix build --no-link --print-out-paths .#neovim)"
+          bytes="$(nix path-info -S "$out" | awk '{print $2}')"
+          echo "closure size: $((bytes / 1048576)) MiB ($bytes bytes)"
+          test "$bytes" -lt 209715200
+      - name: Build editor closures for the cache
         if: github.event_name == 'push'
-        run: nix build --no-link .#neovim
-  # The flake evaluates both aarch64 systems; this job builds aarch64-linux,
-  # the NixOS target. macOS is not built in CI.
+        run: nix build --no-link .#neovim .#minimal
   platforms:
     strategy:
       fail-fast: false
@@ -73,19 +74,20 @@ jobs:
         if: github.event_name == 'push'
         # cachix/cachix-action v15
         uses: >-
-            cachix/cachix-action@ad2ddac53f961de1989924296a1f236fcfbaa4fc
+          cachix/cachix-action@ad2ddac53f961de1989924296a1f236fcfbaa4fc
         with:
           name: atalariq
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-      - name: Build the editor
-        run: nix build --no-link .#neovim
+      - name: Build the editors
+        run: nix build --no-link .#neovim .#minimal
       - name: Start the editor
         run: ./tests/start-smoke.sh nix run .#neovim --
       - name: Run the smoke checks
         run: |
           nix build --no-link \
             .#checks.${{ matrix.system }}.portable \
-            .#checks.${{ matrix.system }}.editor-smoke
+            .#checks.${{ matrix.system }}.editor-smoke \
+            .#checks.${{ matrix.system }}.minimal-smoke
   public:
     runs-on: ubuntu-latest
     steps:

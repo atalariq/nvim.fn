@@ -1,98 +1,68 @@
-# Tooling
+# Tooling & External Integrations
 
-The package ships Neovim, the UI plugins and treesitter grammars. It ships no
-language servers, formatters or linters. Those come from the project, so each
-repository pins the versions it needs and the editor closure stays at 503 MiB.
+`nvim.fn` bundles only Neovim, plugins, treesitter grammars, and three tiny core
+search CLIs (`ripgrep`, `fd`, `fzf`). `git`, every language server, formatter,
+linter, and external TUI come from the project devshell or host `PATH`.
 
-## How a server starts
+## Language Packs (`config/nvim/lua/nvim_fn/packs/`)
 
-`config/nvim-fn/after/plugin/90-lsp-local.lua` holds one table of server names
-and their binaries:
+Each server is enabled lazily on the first opened file (`BufReadPre`/`BufNewFile`)
+only when its binary is found on `PATH`.
 
-| nvim-lspconfig name | Binary |
-|---|---|
-| `basedpyright` | `basedpyright-langserver` |
-| `bashls` | `bash-language-server` |
-| `clangd` | `clangd` |
-| `emmet_ls` | `emmet-ls` |
-| `gopls` | `gopls` |
-| `jsonls` | `vscode-json-language-server` |
-| `lua_ls` | `lua-language-server` |
-| `marksman` | `marksman` |
-| `nixd` | `nixd` |
-| `phpactor` | `phpactor` |
-| `pyright` | `pyright-langserver` |
-| `rust_analyzer` | `rust-analyzer` |
-| `sqls` | `sqls` |
-| `tailwindcss` | `tailwindcss-language-server` |
-| `texlab` | `texlab` |
-| `tinymist` | `tinymist` |
-| `tombi` | `tombi` |
-| `ts_ls` | `typescript-language-server` |
-| `vtsls` | `vtsls` |
-| `yamlls` | `yaml-language-server` |
-| `zls` | `zls` |
+### Web (`packs/web.lua`)
 
-A server is enabled only when its binary is on `PATH`. `vtsls` wins over
-`ts_ls` and `basedpyright` wins over `pyright`; other servers attach by
-filetype. The definitions themselves come from `nvim-lspconfig`.
+| Tool | Role | Binary on `PATH` | Notes |
+| --- | --- | --- | --- |
+| `vtsls` | LSP (TS/JS/JSX/TSX) | `vtsls` | Supersedes `ts_ls`; `autoUseWorkspaceTsdk = true` picks up workspace TypeScript & `@effect/language-service` |
+| `astro` | LSP | `astro-ls` | Astro components |
+| `svelte` | LSP | `svelteserver` | Svelte |
+| `vue_ls` | LSP | `vue-language-server` | Vue |
+| `html` / `cssls` | LSP | `vscode-html-language-server` / `vscode-css-language-server` | HTML & CSS/SCSS |
+| `tailwindcss` | LSP | `tailwindcss-language-server` | Tailwind class completion & diagnostics |
+| `emmet_ls` | LSP | `emmet-ls` | Emmet abbreviations |
+| `jsonls` | LSP | `vscode-json-language-server` | JSON / JSONC |
+| `biome` / `oxlint` / `eslint` | LSP / Lint / Format | `biome` / `oxlint` / `vscode-eslint-language-server` / `eslint_d` | `conform` picks `biome` if `biome.json(c)` exists, `oxfmt` if `.oxfmtrc.json` exists, else `prettierd`/`prettier` |
 
-To add a server, add a row to that table and make sure `nvim-lspconfig` knows
-the name. To override one, put a file in `~/.config/nvf/lsp/<name>.lua`; Neovim
-merges it over the default.
+### Rust (`packs/rust.lua`)
 
-## Formatters and linters
+| Tool | Role | Binary on `PATH` | Notes |
+| --- | --- | --- | --- |
+| `rust_analyzer` | LSP | `rust-analyzer` | `check.command = "clippy"`, excludes `.direnv`/`target`; auto-uses `lspmux` if socket exists in `$XDG_RUNTIME_DIR` |
+| `rustfmt` | Formatter | `rustfmt` | Via `conform.nvim` |
 
-`conform.nvim` and `nvim-lint` run whatever is on `PATH`:
+### C / C++ (`packs/cpp.lua`)
 
-```nix
-formatters_by_ft = {
-  lua = [ "stylua" ];
-  nix = [ "nixfmt" ];
-  python = [ "ruff_format" ];
-  rust = [ "rustfmt" ];
-  typescript = [ "prettier" ];
-  typst = [ "typstyle" ];
-  # ...
-};
-```
+| Tool | Role | Binary on `PATH` | Notes |
+| --- | --- | --- | --- |
+| `clangd` | LSP | `clangd` | `--background-index`, `--clang-tidy`, `--header-insertion=iwyu`, `<leader>ch` switches source/header |
+| `neocmake` | LSP | `neocmakelsp` | CMake files |
+| `clang_format` | Formatter | `clang-format` | Via `conform.nvim` |
 
-`nvim-lint` checks the binary before it runs a linter, so a project without
-`ruff` or `eslint` does not fail on save. `conform` skips a formatter it cannot
-find and reports it once.
+### Go (`packs/go.lua`)
 
-## Per-project examples
+| Tool | Role | Binary on `PATH` | Notes |
+| --- | --- | --- | --- |
+| `gopls` | LSP | `gopls` | `gofumpt = true`, `staticcheck = true`, inlay hints |
+| `goimports` / `gofumpt` | Formatter | `goimports`, `gofumpt` | Via `conform.nvim` |
+| `golangcilint` | Linter | `golangci-lint` | Via `nvim-lint` |
 
-Nix devshell:
+### Base (`packs/base.lua`) & Prose (`packs/prose.lua`)
 
-```nix
-devShells.default = pkgs.mkShell {
-  packages = with pkgs; [
-    vtsls
-    ruff
-    nixd
-    lua-language-server
-    nixfmt
-    stylua
-  ];
-};
-```
+| Tool | Role | Binary on `PATH` | Notes |
+| --- | --- | --- | --- |
+| `lua_ls` / `stylua` / `selene` | Lua | `lua-language-server`, `stylua`, `selene` | Paired with `lazydev.nvim` |
+| `nixd` / `nixfmt` | Nix | `nixd`, `nixfmt` | Explicit stdin `-` flag configured |
+| `bashls` / `shfmt` / `shellcheck` | Shell | `bash-language-server`, `shfmt`, `shellcheck` | |
+| `basedpyright` / `pyright` / `ruff` | Python | `basedpyright-langserver`, `ruff` | `basedpyright` supersedes `pyright` |
+| `tombi` / `yamlls` / `yamllint` / `sqls` / `zls` / `phpactor` | Misc | matching binaries | |
+| `marksman` | Markdown LSP | `marksman` | Format-on-save disabled for Markdown (manual `<leader>lf`) |
+| `tinymist` / `typstyle` | Typst LSP & Format | `tinymist`, `typstyle` | `typst-preview.nvim` reuses host `tinymist` |
 
-mise:
+## External Tool Integrations
 
-```toml
-[tools]
-ruff = "latest"
-stylua = "latest"
-shellcheck = "latest"
-"npm:@vtsls/language-server" = "latest"
-```
-
-Anything that puts the binary on `PATH` works: a devshell, mise, asdf, a
-container, or the host itself.
-
-## Clipboard
-
-The package does not bundle a clipboard provider. On Wayland, put
-`wl-clipboard` on the host; on macOS, `pbcopy` is already there. Without one,
-`unnamedplus` falls back to Neovim's internal register.
+| Tool | Trigger | Behavior when present | Behavior when absent |
+| --- | --- | --- | --- |
+| **Rex** | `TERM_PROGRAM=rex` + `rex` on `PATH` | `:Lazygit`, `:Diffbandit`, `<leader>tt`/`<leader>tv` open Rex blocks (`rex run` / `rex split`) | Falls back to native Neovim floating/split terminal |
+| **Lazygit** | `<leader>gg` / `:Lazygit` | Opens at git repository root | Clean warning notification |
+| **Diffbandit** | `<leader>gd` / `:Diffbandit` | Opens standalone `diffbandit` at git repository root | Clean warning notification |
+| **Wakatime / Wakapi** | Automatic (`BufEnter`/`InsertLeave`/`BufWritePost`) | Async pure-Lua heartbeat via `wakatime-cli` when `~/.wakatime.cfg` exists | Completely inactive, 0 ms overhead |

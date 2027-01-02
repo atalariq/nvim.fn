@@ -1,21 +1,15 @@
 # nvim.fn
 
-One Nix package and one portable Lua config.
+One modular Lua Neovim distribution, packaged for Nix with [`mnw`](https://github.com/Gerg-L/mnw) and runnable anywhere via `scripts/link.sh`.
 
-- **Nix package.** `modules/` builds a single editor: Neovim, the UI plugins
-  and treesitter grammars. It ships no language servers, formatters or
-  linters; those come from the project. The closure is about 500 MiB.
-- **Portable config.** `config/nvim/` is a small Lua profile for machines
-  without Nix, built from Neovim's own features and `vim.pack`.
+- **Unified Lua codebase (`config/nvim/`).** Core options, keymaps, autocommands, language packs, prose comfort, Wana theme, and external tool integrations live once in `config/nvim/lua/nvim_fn/`.
+- **Modular Nix packaging (`nix/`).** `mnw` wraps Neovim 0.13 with build-time pack selection (`full` default, `minimal`, or per-pack overrides), treesitter grammars, and only `ripgrep`, `fd`, and `fzf` on `PATH` (closure `< 200 MiB`, cold startup `< 80 ms`).
+- **Zero bundled toolchains.** `git`, language servers, formatters, linters, and external TUIs (`lazygit`, `diffbandit`, `wakatime-cli`, `rex`) come from the project devshell or host `PATH`.
 
 ## Prerequisites
 
-- Portable profile: Neovim 0.12 or newer, plus `bash` and `git` for the
-  installer. No Nix, Python, or Node. Most distributions do not ship 0.12 yet;
-  the [v0.12.7 release](https://github.com/neovim/neovim/releases/tag/v0.12.7)
-  has a portable AppImage.
-- Nix package: Nix with flakes; `nix develop` (or direnv) supplies `just` and
-  `nixfmt`.
+- **Portable non-Nix:** Neovim 0.12+ (0.13 recommended for built-in `nvim.undotree` and `nvim.difftool`), plus `bash` and `git` for the installer.
+- **Nix:** Nix with flakes; `nix develop` (or direnv) supplies `just`, `nixd`, and `nixfmt`.
 
 ## Nix
 
@@ -28,30 +22,39 @@ One Nix package and one portable Lua config.
 
 ```sh
 nix run github:atalariq/nvim.fn#neovim -- --version
-# Or iterate directly from a local checkout without rebuilding your system:
+nix run github:atalariq/nvim.fn#minimal -- --version
+# Iterate from a local checkout without rebuilding your system:
 nix run .#neovim -- README.md
 ```
 
-The default package uses Nerd Font glyphs. A consumer that does not have one
-can build its own variant:
+### Customizing packs & glyphs (`lib.mkEditor`)
 
 ```nix
-nvim-fn.lib.${system}.mkEditor { nerdFont = false; }
+nvim-fn.lib.${system}.mkEditor {
+  preset = "full"; # or "minimal"
+  nerdFont = false;
+  packs = {
+    web = true;
+    rust = true;
+    cpp = true;
+    go = false;
+    prose = true;
+  };
+  integrations = {
+    rex = true;
+    wakatime = true;
+    git_tui = true;
+  };
+}
 ```
 
 ### Nix modules (`hjemModules`, `nixosModules`, `darwinModules`)
 
-The flake exports thin modules under `programs.nvim-fn`:
+The flake exports composable modules under `programs.nvim-fn`:
 
-- `hjemModules.default` (`hjemModules.nvim-fn`): installs the configured editor
-  package into `hjem.users.<user>.packages` and exports `EDITOR`/`VISUAL` in
-  `hjem.users.<user>.environment.sessionVariables` when `setDefaultEditor` is
-  enabled.
-- `nixosModules.default` (`nixosModules.nvim-fn`): imports `hjemModules.default`
-  and sets system `environment.variables` (`EDITOR`, `VISUAL`).
-- `darwinModules.default` (`darwinModules.nvim-fn`): imports
-  `hjemModules.default` and sets system `environment.variables` (`EDITOR`,
-  `VISUAL`).
+- `hjemModules.default` (`hjemModules.nvim-fn`): installs the configured editor into `hjem.users.<user>.packages` and sets `EDITOR`/`VISUAL` when `setDefaultEditor` is enabled.
+- `nixosModules.default` (`nixosModules.nvim-fn`): imports `hjemModules.default` and sets system `environment.variables`.
+- `darwinModules.default` (`darwinModules.nvim-fn`): imports `hjemModules.default` and sets system `environment.variables`.
 
 ```nix
 {
@@ -60,55 +63,48 @@ The flake exports thin modules under `programs.nvim-fn`:
   programs.nvim-fn = {
     enable = true;
     user = "alice";
-    nerdFont = true; # default
-    setDefaultEditor = true; # default
-    # runtime = ./custom-runtime; # optional mkEditor runtime override
+    preset = "full"; # "full" (default) or "minimal"
+    nerdFont = true;
+    setDefaultEditor = true;
+    # packs = { go = false; };
+    # integrations = { wakatime = false; };
+    # runtime = ./config/nvim; # live-editable checkout override
   };
 }
 ```
 
-### Tooling lives in the project
+### Language packs & project tooling
 
-The package carries no LSP server, formatter or linter. At startup,
-`config/nvim-fn/after/plugin/90-lsp-local.lua` enables a server only when its
-binary is on `PATH`, using the definitions from `nvim-lspconfig`. `conform.nvim`
-and `nvim-lint` run whatever the project provides and skip what is missing.
+Tooling lives in the project or host `PATH` (Nix devshell, `mise`, container, or host). At first file open (`BufReadPre`/`BufNewFile`), `lua/nvim_fn/core/lsp.lua` aggregates enabled packs and enables only the servers whose binaries exist on `PATH`:
 
-A devshell, mise, container or host can provide the binaries. See
-[`docs/tooling.md`](docs/tooling.md) for the server table and examples.
+- **Web (`packs/web.lua`):** `vtsls` (`autoUseWorkspaceTsdk` for Effect-TS & project plugins), `astro`, `svelte`, `vue_ls`, `html`, `cssls`, `tailwindcss`, `emmet_ls`, `jsonls`, `biome`, `oxlint`, `eslint`; conditional `conform` chain (`biome` / `oxfmt` / `prettierd` / `prettier`).
+- **Rust (`packs/rust.lua`):** `rust_analyzer` (`clippy`, `.direnv`/`target` excluded, non-blocking `lspmux` socket detection), `rustfmt`, `crates.nvim`.
+- **C/C++ (`packs/cpp.lua`):** `clangd` (`--background-index`, `--clang-tidy`, `--header-insertion=iwyu`, `<leader>ch` switch source/header), `clang_format`, `neocmake`.
+- **Go (`packs/go.lua`):** `gopls`, `goimports` + `gofumpt`, `golangci-lint`.
+- **Prose (`packs/prose.lua`):** `marksman`, `tinymist`, `typstyle`, `render-markdown.nvim` (raw-first, `<leader>mr`), `typst-preview.nvim` (uses host `tinymist`, `<leader>mp`), `img-clip.nvim` (`<leader>p`), `<leader>uz` Zen mode, Markdown format-on-save disabled so prose never auto-reflows.
 
-### Personal layer
+See [`docs/tooling.md`](docs/tooling.md) for the complete server/formatter/linter table.
 
-The package is a read-only store path, but it loads `user.lua` from
-`$NVIM_FN_USER` (default: `~/.config/nvf`, because the wrapper sets
-`NVIM_APPNAME=nvf`) after the Nix config. Options, extra keymaps, autocmds and
-`vim.pack` plugins written there take effect on the next start with no rebuild.
+### Manual-first completion
+
+`blink.cmp` runs in **quiet manual mode** by default (`auto_show = false`, `ghost_text = false`) so manual coding stays distraction-free. Press `<C-Space>` whenever you want completion, or toggle auto-popup on/off with `<leader>uc`.
+
+### External tool integrations
+
+- **Rex (`integrations/runner.lua`):** When running inside Rex (`TERM_PROGRAM=rex` and `rex` on `PATH`), `:Lazygit` (`<leader>gg`), `:Diffbandit` (`<leader>gd`), and `<leader>tt`/`<leader>tv` open via `rex run` / `rex split`. Outside Rex, they fall back cleanly to native Neovim floating/split terminals.
+- **Wakatime / Wakapi (`integrations/wakatime.lua`):** Pure-Lua async heartbeat calling host `wakatime-cli`; auto-activates only when `wakatime-cli` is on `PATH` and `~/.wakatime.cfg` exists.
+- **Git & Diff:** `gitsigns.nvim` for hunks/blame, `:Lazygit` (`<leader>gg`), `:Diffbandit` (`<leader>gd`), and Neovim 0.13 built-in `nvim.difftool` (`<leader>gD`).
+
+### Personal override layer
+
+The packaged editor sets `NVIM_APPNAME=nvim-fn` and loads `user.lua` from `$NVIM_FN_USER/user.lua` or `~/.config/nvim-fn/user.lua` (with automatic fallback to legacy `~/.config/nvf/user.lua` if the new file does not exist yet).
 
 ```vim
-:UserConfig        " open user.lua, creating it on first use
+:UserConfig        " open ~/.config/nvim-fn/user.lua, creating it on first use
 :UserConfigReload  " re-run it in the current session
 ```
 
-The layer loads after the packaged mappings, so `vim.g.mapleader` cannot be
-changed from it; the leader is a build-time value.
-
-### Review loop
-
-The editor is tuned for small edits and for reading an agent's patch:
-
-| Key | Action |
-|---|---|
-| `<leader>yr` | Yank `path:line` (visual: `path:start-end`) |
-| `<leader>yR` | Same, plus the selected lines in a fenced block |
-| `<leader>gg` | lazygit at the repository root |
-| `<leader>xx` | quickfix through quicker |
-| `<leader>cr` | rename with an in-buffer preview |
-| `<leader>ld` / `<leader>lr` | trouble diagnostics / references |
-
-`<leader>yr` is the one that goes into an agent prompt: it names the file and
-the lines so the agent reads the exact region.
-
-## Portable minimal
+## Portable non-Nix
 
 ```sh
 git clone https://github.com/atalariq/nvim.fn ~/nvim.fn
@@ -117,76 +113,50 @@ cd ~/nvim.fn
 ./scripts/link.sh
 ```
 
-That links `config/nvim` to `$XDG_CONFIG_HOME/nvim`, or `~/.config/nvim` when
-XDG is unset. An existing file or directory there is moved to
-`<path>.pre-link.<UTC timestamp>`. `./scripts/link.sh --undo` removes only the link this script
-owns and does not restore the backup. The installer refuses a foreign symlink, including a broken one, instead of
-overwriting it. It links the whole `config/nvim` directory, including untracked
-files; plugins install into `stdpath("data")` and never into the checkout. An implicit `~/.config` that resolves outside `$HOME` is refused; set
-`XDG_CONFIG_HOME` explicitly to link elsewhere. Run it when nothing else is
-changing `$XDG_CONFIG_HOME/nvim` or its parents.
+`scripts/link.sh` links `config/nvim` to `$XDG_CONFIG_HOME/nvim` (or `~/.config/nvim`), backing up any existing file/directory to `<path>.pre-link.<UTC timestamp>` and refusing foreign symlinks.
 
-What the profile uses without plugins:
-
-- `vim.lsp` with inline server definitions; a server starts only when its
-  binary is on `PATH`.
-- `vim.lsp.completion` for insert-mode completion.
-- Bundled treesitter parsers for lua, vim, markdown, c and query.
-- `:find`, `:grep`, `:vimgrep`, `:copen`, `:terminal`, `:mksession`.
-- Native diagnostics, inlay hints, folding and spell checking.
-
-One plugin is installed through `vim.pack`, with its revision pinned in
-`nvim-pack-lock.json`:
-
-| Plugin | Why it is not built in |
-|---|---|
-| `nvim-treesitter` | Neovim bundles a few parsers; the rest need a grammar source |
-
-Grammar builds need the `tree-sitter` CLI or a C compiler. Without either, the
-plugin is skipped and the bundled parsers still work. The bundled `wana`
-colorscheme (Dune Dark & Sietch Light) ships directly in `colors/wana.lua`, so
-there is no external theme dependency.
-
-```vim
-:VimPackUpdate     " review plugin updates
-```
+- **Default (minimal):** Shared core Lua (`options`, `keymaps`, `autocmds`, `wana`, `lsp`, `buffers`, `yankref`, `zen`, `runner`, `wakatime`) + optional `nvim-treesitter` via `vim.pack`.
+- **Full parity (opt-in):** Set `NVIM_FN_PACK=full` to install the full plugin suite via `vim.pack` (pinned in `config/nvim/nvim-pack-lock.json`).
 
 ## Theme
 
-Both profiles use the `wana` colorscheme and follow the terminal between light
-and dark, showing the terminal's background through the editor. If the terminal
-does not report its background, Nvim asks the desktop portal instead (`busctl`,
-not over SSH), and `pkill -USR1 nvim` makes it ask again. If neither answers,
-Wana paints its own background. To turn transparency off, run
-`vim.g.wana_transparent = false` and then `vim.cmd.colorscheme("wana")`, for
-example from `user.lua`.
+Both profiles ship the `wana` colorscheme (Dune Dark & Sietch Light, synced with `atalariq/wana`). It follows the terminal's background color or queries the desktop portal asynchronously (`busctl` + `SIGUSR1`) with zero startup blocking.
 
 ## Layout
 
 ```text
-modules/              nvf kernel, options, commands, and mappings
-config/nvim-fn/       nvf-only runtime overlays: snippets, markdown preview, LSP loader
-config/nvim/          portable minimal profile + shared colorscheme, ftplugins, and queries
-config/nvim/nvim-pack-lock.json
-docs/plugins.md       installed plugins and their roles
-docs/tooling.md       how project tooling reaches the editor
-docs/keymaps.md       keymap reference
-CHANGELOG.md          what changed
-CONTRIBUTING.md       how to run the checks
-scripts/link.sh       symlink installer with dry-run and undo
+flake.nix                 mnw packages, checks, caches, and Nix modules
+nix/
+  package.nix             mnw wrapper and feature manifest generator
+  packs/                  build-time plugin & grammar packs (core, web, rust, cpp, go, prose)
+  modules/                hjem, nixos, and darwin modules (programs.nvim-fn)
+config/nvim/              unified Lua distribution (used by both Nix and scripts/link.sh)
+  init.lua
+  colors/wana.lua
+  snippets/
+  after/{ftplugin,queries}/
+  lua/nvim_fn/
+    core/                 options, background, autocmds, keymaps, lsp, buffers, yankref, zen, cheatsheet
+    packs/                base, web, rust, cpp, go, prose
+    integrations/         runner (Rex + float), wakatime (async CLI)
+    plugins/              lz.n lazy-loading specs
+docs/                     keymaps.md, plugins.md, tooling.md
+scripts/                  link.sh, check-public.sh
+tests/                    editor-smoke.lua, start-smoke.sh, test_link.sh
 ```
 
 ## Commands
 
 ```sh
-just link          # link the portable profile into the Neovim config directory
-just unlink        # remove only that link
-just fmt           # format the portable Lua profile
-just test          # installer contract tests
-just check         # same proof as CI: tests, portable check, editor start
-just start         # start the packaged editor in a temporary home
-just build         # build the nvf editor as ./result
-just plugins       # list packaged plugins on the packpath
+just link           # link config/nvim into $XDG_CONFIG_HOME/nvim
+just unlink         # remove only the owned symlink
+just fmt            # format Lua under config/nvim
+just test           # installer contract tests
+just check          # evaluate, format-check, portable + full + minimal smoke checks, start
+just start          # start packaged editor in a throwaway home (nvim-fn + nvf fallback)
+just build          # build .#neovim (full)
+just build-minimal  # build .#minimal
+just plugins        # list packaged plugins on the packpath
 ```
 
 ## License

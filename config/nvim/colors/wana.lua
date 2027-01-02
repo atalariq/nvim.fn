@@ -1,5 +1,5 @@
 -- Wana colorscheme: Dune Dark (background = "dark") and Sietch Light (background = "light").
--- Canonical palette source: palette/wana-{dark,light}.json in atalariq/wana
+-- Synced with canonical palette & highlight roles from atalariq/wana (themes/nvim/).
 
 vim.cmd("highlight clear")
 if vim.fn.exists("syntax_on") == 1 then
@@ -38,12 +38,12 @@ local palettes = {
       [6] = "#75c0c0",
       [7] = "#e5d4b5",
       [8] = "#9caeac",
-      [9] = "#ff9583",
-      [10] = "#aed998",
-      [11] = "#ffdb7f",
-      [12] = "#94cbf9",
-      [13] = "#efa3c6",
-      [14] = "#87dbdb",
+      [9] = "#fc9382",
+      [10] = "#abd297",
+      [11] = "#fcd583",
+      [12] = "#92c4ee",
+      [13] = "#e4a0bf",
+      [14] = "#88d4d3",
       [15] = "#ffeecf",
     },
   },
@@ -75,12 +75,12 @@ local palettes = {
       [6] = "#266e6e",
       [7] = "#1f1915",
       [8] = "#625d56",
-      [9] = "#810306",
-      [10] = "#365615",
-      [11] = "#6b4600",
-      [12] = "#104c73",
-      [13] = "#722a4f",
-      [14] = "#005858",
+      [9] = "#831b16",
+      [10] = "#3e5b23",
+      [11] = "#6e4d00",
+      [12] = "#1f5175",
+      [13] = "#743355",
+      [14] = "#0e5d5d",
       [15] = "#0d0805",
     },
   },
@@ -334,6 +334,39 @@ local groups = {
   ["@lsp.type.type"] = { link = "@type" },
   ["@lsp.type.variable"] = { link = "@variable" },
 
+  -- blink.cmp
+  BlinkCmpMenu = { fg = p.text, bg = p.surface },
+  BlinkCmpMenuBorder = { fg = p.border, bg = p.surface },
+  BlinkCmpMenuSelection = { bg = p.overlay },
+  BlinkCmpLabel = { fg = p.text },
+  BlinkCmpLabelDeprecated = { fg = p.muted, strikethrough = true },
+  BlinkCmpLabelMatch = { fg = p.orange, bold = true },
+  BlinkCmpLabelDetail = { fg = p.muted },
+  BlinkCmpLabelDescription = { fg = p.muted, italic = true },
+  BlinkCmpKind = { fg = p.cyan },
+  BlinkCmpDoc = { fg = p.text, bg = p.surface },
+  BlinkCmpDocBorder = { fg = p.border, bg = p.surface },
+  BlinkCmpSignatureHelp = { fg = p.text, bg = p.surface },
+  BlinkCmpSignatureHelpBorder = { fg = p.border, bg = p.surface },
+
+  -- flash.nvim, trouble.nvim, which-key, treesitter-context, render-markdown
+  FlashBackdrop = { fg = p.muted },
+  FlashMatch = { fg = p.bg, bg = p.cyan },
+  FlashCurrent = { fg = p.bg, bg = p.orange },
+  FlashLabel = { fg = p.bg, bg = p.magenta, bold = true },
+  TroubleNormal = { fg = p.text, bg = p.bgDim },
+  TroubleNormalNC = { fg = p.text, bg = p.bgDim },
+  WhichKey = { fg = p.orange },
+  WhichKeyGroup = { fg = p.blue },
+  WhichKeyDesc = { fg = p.text },
+  WhichKeySeparator = { fg = p.muted },
+  WhichKeyNormal = { bg = p.surface },
+  WhichKeyBorder = { fg = p.border, bg = p.surface },
+  TreesitterContext = { bg = p.surface },
+  TreesitterContextLineNumber = { fg = p.muted, bg = p.surface },
+  RenderMarkdownCode = { bg = p.surface },
+  RenderMarkdownCodeInline = { fg = p.green, bg = p.surface },
+
   -- mini.statusline
   MiniStatuslineModeNormal = { fg = p.bg, bg = p.orange, bold = true },
   MiniStatuslineModeInsert = { fg = p.bg, bg = p.green, bold = true },
@@ -343,7 +376,7 @@ local groups = {
   MiniStatuslineModeOther = { fg = p.bg, bg = p.cyan, bold = true },
   MiniStatuslineDevinfo = { fg = p.text, bg = p.overlay },
   MiniStatuslineFilename = { fg = p.text, bg = p.surface },
-  MiniStatuslineFileinfo = { fg = p.muted, bg = p.overlay },
+  MiniStatuslineFileinfo = { fg = p.text, bg = p.overlay },
   MiniStatuslineInactive = { fg = p.muted, bg = p.bgDim },
 
   -- mini.tabline
@@ -375,7 +408,7 @@ local groups = {
   DropBarIconKindProperty = { fg = p.blue },
   DropBarIconKindVariable = { fg = p.text },
 
-  -- fzf-lua, in place of its own X11 colours and the border-coloured counter
+  -- fzf-lua (replacing X11 defaults so every picker color passes WCAG AA)
   FzfLuaHeaderBind = { fg = p.yellow },
   FzfLuaHeaderText = { fg = p.red },
   FzfLuaPathColNr = { fg = p.cyan },
@@ -390,8 +423,7 @@ local groups = {
   FzfLuaFzfInfo = { fg = p.muted },
 }
 
--- Let the terminal's background through. Floats, menus and the statusline use
--- other colours, so they keep theirs.
+-- Let the terminal's background through while keeping floats/menus/statusline opaque.
 if vim.g.wana_transparent then
   for _, spec in pairs(groups) do
     if spec.bg == p.bg then

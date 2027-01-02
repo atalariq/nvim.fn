@@ -1,23 +1,8 @@
--- Minimal portable Neovim profile.
---
--- This is the editor for a machine without Nix. It deliberately uses Neovim's
--- own features first: native LSP, native completion, bundled treesitter
--- parsers, built-in :find/:grep/:terminal, and vim.pack for the one plugin that
--- adds grammar coverage. The full Nix editor is nvf in modules/; the two are
--- separate profiles on purpose.
---
--- Requires Neovim 0.12 or newer (vim.pack, vim.lsp.completion).
+-- Unified entry point for both Nix (mnw) and portable (scripts/link.sh) profiles.
+-- Requires Neovim 0.12+ (vim.pack, vim.lsp.config/enable, vim.hl, built-in nvim.undotree).
 
-vim.g.mapleader = " "
-vim.g.maplocalleader = "\\"
-vim.g.have_nerd_font = vim.env.NVIM_NERD_FONT ~= "0"
+if vim.loader then
+  vim.loader.enable()
+end
 
-require("options")
-require("buffers")
-require("yankref")
-require("cheatsheet")
-require("keymaps")
-require("queries")
-require("autocmds")
-require("pack")
-require("lsp")
+require("nvim_fn").setup()

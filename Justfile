@@ -16,6 +16,9 @@ unlink:
 build:
     nix build .#neovim
 
+build-minimal:
+    nix build .#minimal
+
 plugins:
     @nix run .#neovim -- --headless -i NONE -u NONE \
         --cmd 'lua local pkg = vim.opt.packpath:get()[1]; \
@@ -25,12 +28,13 @@ plugins:
 test:
     bash tests/test_link.sh
 
-# Same proof as CI: evaluate, run the portable and editor smoke checks, start.
+# Same proof as CI: evaluate, format-check, run portable/full/minimal smoke checks, and start.
 check system=`nix eval --raw --impure --expr builtins.currentSystem`: test
     nix flake check --no-build --no-update-lock-file --no-write-lock-file
-    nix fmt -- --check flake.nix modules/*.nix
+    nix fmt -- --check flake.nix nix/*.nix nix/*/*.nix
     nix build --no-link .#checks.{{system}}.portable
     nix build --no-link .#checks.{{system}}.editor-smoke
+    nix build --no-link .#checks.{{system}}.minimal-smoke
     @just start
 
 # Start the packaged editor in a throwaway home.

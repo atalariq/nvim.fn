@@ -1,109 +1,104 @@
 # Keymaps
 
-Leader is `Space`; local leader is `\`. This is a snapshot of
-`modules/maps.nix` plus the mappings nvf sets up. `:map`, `:vmap` and
-`<leader>fk` show the live state.
+Leader is `Space`; local leader is `\`. All maps live in
+[`config/nvim/lua/nvim_fn/core/keymaps.lua`](../config/nvim/lua/nvim_fn/core/keymaps.lua)
+and [`config/nvim/lua/nvim_fn/plugins/init.lua`](../config/nvim/lua/nvim_fn/plugins/init.lua).
+Run `:Cheatsheet` (`<leader>?`) or `<leader>fk` for the live view.
 
-## Insert
+## Insert & Completion (Quiet Manual Mode)
 
 | Key | Action |
-|---|---|
+| --- | --- |
 | `jk`, `kj` | Leave insert mode |
-| `<C-s>` | Save |
+| `<C-s>` | Save buffer |
+| `<C-Space>` | Trigger completion (`blink.cmp` / native LSP) |
+| `<leader>uc` | Toggle auto-popup completion on/off |
 
-## Find
+## Find (`<leader>f`)
 
 | Key | Action |
-|---|---|
-| `<leader><leader>` | Buffers |
-| `<leader>ff` | Files |
-| `<leader>fg` | Live grep |
+| --- | --- |
+| `<leader><leader>` / `<leader>fb` | Buffers |
+| `<leader>ff` | Find files (`fzf-lua` or `:find`) |
+| `<leader>fg` | Live grep (`fzf-lua` or `:grep`) |
 | `<leader>fw` | Grep word under cursor |
-| `<leader>fb` | Buffers |
-| `<leader>fh` | Help tags |
-| `<leader>fk` | Keymaps |
+| `<leader>fr` | Resume last search |
 | `<leader>fo` | Old files |
-| `<leader>fr` | Resume the last search |
+| `<leader>fh` / `<leader>fk` | Help tags / Keymaps |
 | `<leader>fp` | All pickers |
-| `<leader>ft` | Live grep over tags |
-| `<leader>fd` | Document diagnostics |
-| `<leader>fD` | Workspace diagnostics |
-| `<leader>fq` | Quickfix |
+| `<leader>fs` / `<leader>fS` | Document / Workspace LSP symbols |
+| `<leader>fd` / `<leader>fD` | Document / Workspace diagnostics |
+| `<leader>fq` | Quickfix picker |
 
-## Files and buffers
-
-| Key | Action |
-|---|---|
-| `<leader>e` | Oil file explorer |
-| `<leader>E` | Oil in the file's directory (changes cwd) |
-| `<leader>p` | Paste an image |
-| `<leader>bn` | New buffer |
-| `<leader>bv` | Vertical split |
-| `<leader>bd` | Close buffer (keep split) |
-| `<leader>?` | Floating keymap cheatsheet |
-| `<leader>w` | Save |
-| `<leader>q` | Quit |
-| `<leader>xx` | Toggle quickfix (quicker) |
-| `<leader>xX` | Toggle loclist |
-| `<leader>sr` | Search and replace (grug-far) |
-| `<leader>ud` | Undo history |
-| `<leader>ul` | Toggle diagnostic virtual lines |
-| `<Tab>` / `<S-Tab>` | Next / previous buffer |
-| `<A-q>` / `<A-Q>` | Close buffer / force close |
-
-## Movement and editing
+## Files, Buffers & Movement
 
 | Key | Action |
-|---|---|
-| `j` / `k` | Screen line down / up (count keeps real lines) |
+| --- | --- |
+| `<leader>e` / `<leader>E` | Oil file explorer / Oil at file directory |
+| `<leader>bn` / `<leader>bv` | New buffer / Vertical split |
+| `<leader>bd` / `<A-q>` / `<A-Q>` | Close buffer keeping split / Force close |
+| `<Tab>` / `<S-Tab>` | Next / Previous buffer |
+| `<leader>w` / `<leader>q` | Save / Quit |
+| `<leader>cd` | Change cwd to project root |
+| `<leader>sr` | Project search & replace (`grug-far`) |
+| `j` / `k` | Screen line down / up (with count: real lines) |
 | `<C-h>` `<C-j>` `<C-k>` `<C-l>` | Window left / down / up / right |
-| `<C-u>` / `<C-d>` | Half page, centered |
-| `n` / `N` | Next / previous search, centered |
-| `Y` | Yank to end of line |
-| `J` | Join and keep the cursor |
-| `<C-s>` | Save |
-| `<leader>uw` | Toggle wrap |
-| `<leader>cd` | Change directory to the project root |
-| `<leader>cr` | Rename with an in-buffer preview (inc-rename) |
-| `<C-a>` / `<C-x>` | Increment / decrement |
-| `g<C-a>` / `g<C-x>` | Increment / decrement a sequence |
+| `<C-u>` / `<C-d>` | Half page up / down, centered |
+| `n` / `N` | Next / Previous search, centered |
+| `s` / `S` | Flash jump / Flash Treesitter select |
+| `gsa` / `gsd` / `gsr` / `gsf` / `gsh` | Surround add / delete / replace / find / highlight (`mini.surround`) |
+| `<C-a>` / `<C-x>` / `g<C-a>` / `g<C-x>` | Increment / decrement (`dial.nvim`, Normal & Visual) |
+| `<` / `>` (Visual) | Indent keeping selection (`>>`/`<<` intact in Normal) |
 
-## Review references
+## Code, LSP & Diagnostics (`<leader>c`, `<leader>x` + Native 0.11+)
 
 | Key | Action |
-|---|---|
-| `<leader>yr` | Yank `path:line` (visual: `path:start-end`) |
-| `<leader>yR` | Same, plus the selected lines in a fenced block |
-
-## Git
-
-| Key | Action |
-|---|---|
-| `]h` / `[h` | Next / previous hunk |
-| `<leader>hp` | Preview the hunk inline |
-| `<leader>hB` | Blame the buffer |
-| `<leader>gg` | lazygit at the repository root |
-
-## LSP and diagnostics
-
-| Key | Action |
-|---|---|
-| `gd` | Go to definition |
+| --- | --- |
+| `gd` / `gD` / `K` | Definition / Declaration / Hover (`<C-t>` jumps back) |
+| `grr` / `gri` / `grt` / `grn` / `gra` | Native Neovim LSP references / impl / type def / rename / code action |
+| `[d` / `]d` | Native previous / next diagnostic |
 | `<leader>ca` | Code action |
-| `<leader>cR` | Rename through the LSP |
-| `<leader>ld` | Trouble: document diagnostics |
-| `<leader>lwd` | Trouble: workspace diagnostics |
-| `<leader>lr` | Trouble: references |
-| `<leader>xq` / `<leader>xl` | Trouble: quickfix / loclist |
-| `<leader>xs` | Trouble: symbols |
-| `<leader>o` | Aerial outline |
-| `:TSContext` | Toggle the sticky treesitter context |
+| `<leader>cf` | Format buffer (`conform` / LSP fallback) |
+| `<leader>cr` / `<leader>cR` | Rename with preview (`inc-rename`) / LSP rename |
+| `<leader>cs` | Document symbols (`trouble`) |
+| `<leader>ch` | Switch C/C++ source & header (`clangd`) |
+| `<leader>xx` / `<leader>xX` | Toggle quickfix / loclist (`quicker`) |
+| `<leader>xd` / `<leader>xD` | Document / Workspace diagnostics (`trouble`) |
+| `<leader>xr` / `<leader>xq` / `<leader>xl` | Trouble references / quickfix / loclist |
 
-## Terminal and sessions
+## Git & Diff (`<leader>g`)
 
 | Key | Action |
-|---|---|
-| `<leader>tt` | Horizontal terminal |
-| `<leader>tv` | Vertical terminal |
-| `<leader>tf` | Floating terminal |
-| `<leader>ss` / `<leader>sl` | Save / load session |
+| --- | --- |
+| `]h` / `[h` | Next / Previous git hunk |
+| `<leader>gp` | Preview hunk inline |
+| `<leader>gb` / `<leader>gl` | Blame buffer / Blame line |
+| `<leader>gs` / `<leader>gr` / `<leader>gS` / `<leader>gu` | Stage / Reset hunk / Stage buffer / Undo stage |
+| `<leader>gg` | `:Lazygit` at repo root (Rex window or float) |
+| `<leader>gd` | `:Diffbandit` at repo root (Rex window or float) |
+| `<leader>gD` | Load built-in Neovim 0.13 `nvim.difftool` |
+
+## Harpoon (`<leader>h`), Terminal (`<leader>t`) & Sessions (`<leader>s`)
+
+| Key | Action |
+| --- | --- |
+| `<leader>ha` / `<leader>hl` | Add file / Toggle Harpoon menu |
+| `<leader>h1`..`<leader>h4` | Jump to Harpoon mark 1–4 |
+| `<leader>tt` / `<leader>tv` / `<leader>tf` | Terminal horizontal (Rex/split) / vertical (Rex/split) / float |
+| `<leader>ss` / `<leader>sl` | Save / Load session |
+| `<leader>yr` / `<leader>yR` | Yank `path:line` / `path:range` (+ fenced text) |
+
+## Toggles (`<leader>u`) & Prose (`<leader>m`)
+
+| Key | Action |
+| --- | --- |
+| `<leader>uc` | Toggle `blink.cmp` auto-popup |
+| `<leader>uf` / `<leader>uF` | Toggle format-on-save (global / buffer) |
+| `<leader>ul` | Toggle diagnostic virtual lines vs virtual text |
+| `<leader>uw` | Toggle line wrap |
+| `<leader>ud` | Toggle built-in `nvim.undotree` |
+| `<leader>uz` | Toggle zero-plugin Zen writing mode |
+| `<leader>mr` / `<leader>mR` | Markdown toggle render / split preview |
+| `<leader>mp` | Typst live preview toggle (`typst-preview.nvim`) |
+| `<leader>p` | Paste image (`img-clip.nvim`) |
+| `<leader>?` | Floating keymap cheatsheet |
