@@ -85,7 +85,7 @@
           pkgs = pkgsFor system;
         in
         {
-          default = pkgs.mkShell {
+          default = pkgs.mkShellNoCC {
             packages = with pkgs; [
               just
               nixd
