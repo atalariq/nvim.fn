@@ -102,7 +102,7 @@ function M.setup(cfg)
     },
   })
 
-  -- Wana colorscheme (Dune Dark & Sietch Light) with non-blocking desktop mode follower.
+  -- Wana colorscheme (Wana Dark & Wana Light) with non-blocking desktop mode follower.
   require("nvim_fn.core.background").setup()
   vim.cmd.colorscheme("wana")
 end

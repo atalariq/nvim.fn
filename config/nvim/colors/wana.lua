@@ -1,5 +1,5 @@
--- Wana colorscheme: Dune Dark (background = "dark") and Sietch Light (background = "light").
--- Synced with canonical palette & highlight roles from atalariq/wana (themes/nvim/).
+-- Wana colorscheme: Wana Dark (background = "dark") and Wana Light (background = "light").
+-- Synced with canonical palette & highlight roles from atalariq/wana.nvim.
 
 vim.cmd("highlight clear")
 if vim.fn.exists("syntax_on") == 1 then

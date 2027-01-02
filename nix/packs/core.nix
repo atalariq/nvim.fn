@@ -8,9 +8,9 @@ let
   gp = vp.nvim-treesitter.grammarPlugins;
 
   spellPlugin = pkgs.vimUtils.buildVimPlugin {
-    pname = "dotfiles-spell";
+    pname = "nvim-fn-spell";
     version = "2026-10-31";
-    src = pkgs.linkFarm "dotfiles-spell" [
+    src = pkgs.linkFarm "nvim-fn-spell" [
       {
         name = "spell/en.utf-8.spl";
         path = pkgs.fetchurl {

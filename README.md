@@ -120,7 +120,7 @@ cd ~/nvim.fn
 
 ## Theme
 
-Both profiles ship the `wana` colorscheme (Dune Dark & Sietch Light, synced with `atalariq/wana`). It follows the terminal's background color or queries the desktop portal asynchronously (`busctl` + `SIGUSR1`) with zero startup blocking.
+Both profiles ship the `wana` colorscheme (Wana Dark & Wana Light, synced with `atalariq/wana`). It follows the terminal's background color or queries the desktop portal asynchronously (`busctl` + `SIGUSR1`) with zero startup blocking.
 
 ## Layout
 
